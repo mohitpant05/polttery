@@ -60,6 +60,9 @@ const (
 	// BatchesServiceCloseBatchProcedure is the fully-qualified name of the BatchesService's CloseBatch
 	// RPC.
 	BatchesServiceCloseBatchProcedure = "/farm.v1.BatchesService/CloseBatch"
+	// BatchesServiceListPendingTransfersProcedure is the fully-qualified name of the BatchesService's
+	// ListPendingTransfers RPC.
+	BatchesServiceListPendingTransfersProcedure = "/farm.v1.BatchesService/ListPendingTransfers"
 )
 
 // FarmsServiceClient is a client for the farm.v1.FarmsService service.
@@ -217,6 +220,7 @@ type BatchesServiceClient interface {
 	RequestBatchTransfer(context.Context, *connect.Request[v1.RequestBatchTransferRequest]) (*connect.Response[v1.RequestBatchTransferResponse], error)
 	ReceiveBatchTransfer(context.Context, *connect.Request[v1.ReceiveBatchTransferRequest]) (*connect.Response[v1.ReceiveBatchTransferResponse], error)
 	CloseBatch(context.Context, *connect.Request[v1.CloseBatchRequest]) (*connect.Response[v1.CloseBatchResponse], error)
+	ListPendingTransfers(context.Context, *connect.Request[v1.ListPendingTransfersRequest]) (*connect.Response[v1.ListPendingTransfersResponse], error)
 }
 
 // NewBatchesServiceClient constructs a client for the farm.v1.BatchesService service. By default,
@@ -260,6 +264,12 @@ func NewBatchesServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(batchesServiceMethods.ByName("CloseBatch")),
 			connect.WithClientOptions(opts...),
 		),
+		listPendingTransfers: connect.NewClient[v1.ListPendingTransfersRequest, v1.ListPendingTransfersResponse](
+			httpClient,
+			baseURL+BatchesServiceListPendingTransfersProcedure,
+			connect.WithSchema(batchesServiceMethods.ByName("ListPendingTransfers")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -270,6 +280,7 @@ type batchesServiceClient struct {
 	requestBatchTransfer *connect.Client[v1.RequestBatchTransferRequest, v1.RequestBatchTransferResponse]
 	receiveBatchTransfer *connect.Client[v1.ReceiveBatchTransferRequest, v1.ReceiveBatchTransferResponse]
 	closeBatch           *connect.Client[v1.CloseBatchRequest, v1.CloseBatchResponse]
+	listPendingTransfers *connect.Client[v1.ListPendingTransfersRequest, v1.ListPendingTransfersResponse]
 }
 
 // ListBatches calls farm.v1.BatchesService.ListBatches.
@@ -297,6 +308,11 @@ func (c *batchesServiceClient) CloseBatch(ctx context.Context, req *connect.Requ
 	return c.closeBatch.CallUnary(ctx, req)
 }
 
+// ListPendingTransfers calls farm.v1.BatchesService.ListPendingTransfers.
+func (c *batchesServiceClient) ListPendingTransfers(ctx context.Context, req *connect.Request[v1.ListPendingTransfersRequest]) (*connect.Response[v1.ListPendingTransfersResponse], error) {
+	return c.listPendingTransfers.CallUnary(ctx, req)
+}
+
 // BatchesServiceHandler is an implementation of the farm.v1.BatchesService service.
 type BatchesServiceHandler interface {
 	ListBatches(context.Context, *connect.Request[v1.ListBatchesRequest]) (*connect.Response[v1.ListBatchesResponse], error)
@@ -304,6 +320,7 @@ type BatchesServiceHandler interface {
 	RequestBatchTransfer(context.Context, *connect.Request[v1.RequestBatchTransferRequest]) (*connect.Response[v1.RequestBatchTransferResponse], error)
 	ReceiveBatchTransfer(context.Context, *connect.Request[v1.ReceiveBatchTransferRequest]) (*connect.Response[v1.ReceiveBatchTransferResponse], error)
 	CloseBatch(context.Context, *connect.Request[v1.CloseBatchRequest]) (*connect.Response[v1.CloseBatchResponse], error)
+	ListPendingTransfers(context.Context, *connect.Request[v1.ListPendingTransfersRequest]) (*connect.Response[v1.ListPendingTransfersResponse], error)
 }
 
 // NewBatchesServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -343,6 +360,12 @@ func NewBatchesServiceHandler(svc BatchesServiceHandler, opts ...connect.Handler
 		connect.WithSchema(batchesServiceMethods.ByName("CloseBatch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	batchesServiceListPendingTransfersHandler := connect.NewUnaryHandler(
+		BatchesServiceListPendingTransfersProcedure,
+		svc.ListPendingTransfers,
+		connect.WithSchema(batchesServiceMethods.ByName("ListPendingTransfers")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/farm.v1.BatchesService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case BatchesServiceListBatchesProcedure:
@@ -355,6 +378,8 @@ func NewBatchesServiceHandler(svc BatchesServiceHandler, opts ...connect.Handler
 			batchesServiceReceiveBatchTransferHandler.ServeHTTP(w, r)
 		case BatchesServiceCloseBatchProcedure:
 			batchesServiceCloseBatchHandler.ServeHTTP(w, r)
+		case BatchesServiceListPendingTransfersProcedure:
+			batchesServiceListPendingTransfersHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -382,4 +407,8 @@ func (UnimplementedBatchesServiceHandler) ReceiveBatchTransfer(context.Context, 
 
 func (UnimplementedBatchesServiceHandler) CloseBatch(context.Context, *connect.Request[v1.CloseBatchRequest]) (*connect.Response[v1.CloseBatchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("farm.v1.BatchesService.CloseBatch is not implemented"))
+}
+
+func (UnimplementedBatchesServiceHandler) ListPendingTransfers(context.Context, *connect.Request[v1.ListPendingTransfersRequest]) (*connect.Response[v1.ListPendingTransfersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("farm.v1.BatchesService.ListPendingTransfers is not implemented"))
 }

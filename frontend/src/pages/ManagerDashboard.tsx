@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ApprovalQueue } from '../components/ApprovalQueue';
 import { Card } from '../components/Card';
 import { RankBar } from '../components/charts/RankBar';
@@ -5,43 +6,51 @@ import { BatchesIcon, BellIcon, EggsIcon, FeedIcon } from '../components/icons';
 import { KpiTile } from '../components/KpiTile';
 import { PageHeader } from '../components/PageHeader';
 import { DEMO_FARMS, MANAGER_SCOPE } from '../lib/demoData';
-import { assignmentParts } from '../lib/assignment';
+import { assignedFarmNames } from '../lib/assignment';
 import { useAuth } from '../lib/auth';
-import { demoAssignmentFor } from '../lib/demoAssignment';
 import { useDemoStore } from '../lib/demoStore';
 import { formatCount, formatLongDate, formatPct } from '../lib/format';
 
 const ICON = 'size-4';
 
 export function ManagerDashboard() {
+  const { t } = useTranslation();
   const { state } = useAuth();
   const { entries } = useDemoStore();
-  const roles = state.status === 'authenticated' ? state.user.roles : [];
-  const assigned = assignmentParts(demoAssignmentFor(roles));
-  const farms = DEMO_FARMS.filter((f) => assigned.includes(f.name));
+  const assignedFacilities = state.status === 'authenticated' ? state.user.assignedFacilities : [];
+  const assignedFarms = assignedFarmNames(assignedFacilities);
+  // The farm/facility comparison series are demo data keyed by farm name.
+  const farms = DEMO_FARMS.filter((f) => assignedFarms.includes(f.name));
   const pendingCount = entries.filter((e) => e.status === 'pending').length;
   const avgHenDay = farms.length ? farms.reduce((sum, f) => sum + f.henDayPct, 0) / farms.length : null;
+  const context = assignedFarms.length > 0 ? assignedFarms.join(' · ') : t('common.noFacilityAssigned');
 
   return (
     <div>
-      <PageHeader title="My farms" subtitle={`${formatLongDate()} · ${assigned.join(' · ')}`} />
+      <PageHeader
+        title={t('dashboard.manager.title')}
+        subtitle={t('common.subtitleWithContext', { date: formatLongDate(), detail: context })}
+      />
 
-      <section aria-label="Key metrics for assigned farms" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile label="Live Birds (assigned)" value={formatCount(MANAGER_SCOPE.liveBirdCount)} delta="Demo figure" tone="mint" icon={<BatchesIcon className={ICON} />} />
-        <KpiTile label="Hen-Day Production" value={avgHenDay === null ? '—' : formatPct(avgHenDay)} delta="Average of assigned farms" tone="lav" icon={<EggsIcon className={ICON} />} />
-        <KpiTile label="Pending Approvals" value={String(pendingCount)} delta="Live — this demo session" tone="blush" icon={<BellIcon className={ICON} />} />
-        <KpiTile label="Feed Cost MTD" value={MANAGER_SCOPE.feedCostMtd} delta="Demo figure" tone="peach" icon={<FeedIcon className={ICON} />} />
+      <section aria-label={t('dashboard.manager.metricsAria')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile label={t('dashboard.manager.kpi.liveBirds')} value={formatCount(MANAGER_SCOPE.liveBirdCount)} delta={t('common.demoFigure')} tone="mint" icon={<BatchesIcon className={ICON} />} />
+        <KpiTile label={t('dashboard.manager.kpi.henDay')} value={avgHenDay === null ? '—' : formatPct(avgHenDay)} delta={t('dashboard.manager.avgOfAssigned')} tone="lav" icon={<EggsIcon className={ICON} />} />
+        <KpiTile label={t('dashboard.manager.kpi.pendingApprovals')} value={String(pendingCount)} delta={t('common.liveDemoSession')} tone="blush" icon={<BellIcon className={ICON} />} />
+        <KpiTile label={t('dashboard.manager.kpi.feedCostMtd')} value={MANAGER_SCOPE.feedCostMtd} delta={t('common.demoFigure')} tone="peach" icon={<FeedIcon className={ICON} />} />
       </section>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card title="Approvals" meta="Worker entries awaiting review · in-memory demo state, not saved to the server">
+          <Card
+            title={t('dashboard.manager.approvals.title')}
+            meta={t('dashboard.manager.approvals.meta', { note: t('dashboard.inMemoryNote') })}
+          >
             <ApprovalQueue />
           </Card>
         </div>
-        <Card title="Farm comparison" meta="Hen-day production · your farms · demo data">
+        <Card title={t('dashboard.manager.farmComparison.title')} meta={t('dashboard.manager.farmComparison.meta')}>
           {farms.length === 0 ? (
-            <p className="text-[12.5px] text-ink-muted">No farms are assigned to you yet.</p>
+            <p className="text-[12.5px] text-ink-muted">{t('dashboard.manager.farmComparison.empty')}</p>
           ) : (
             <RankBar
               labels={farms.map((f) => f.name)}

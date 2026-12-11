@@ -1,0 +1,329 @@
+{
+  "common": {
+    "loading": "લોડ થઈ રહ્યું છે…",
+    "retry": "ફરી પ્રયાસ કરો",
+    "cancel": "રદ કરો",
+    "optional": "(વૈકલ્પિક)",
+    "unreachable": "સર્વર સુધી પહોંચી શકાયું નથી.",
+    "noFacilityAssigned": "કોઈ સુવિધા સોંપવામાં આવી નથી",
+    "demoFigure": "ડેમો આંકડો",
+    "liveDemoSession": "લાઇવ — આ ડેમો સત્ર",
+    "subtitleWithContext": "{{date}} · {{detail}}",
+    "pctWithCaption": "{{pct}}% {{caption}}",
+    "birds_one": "{{n}} પક્ષી",
+    "birds_other": "{{n}} પક્ષીઓ"
+  },
+  "app": {
+    "name": "ફાર્મ ઑપરેશન્સ પ્લેટફોર્મ"
+  },
+  "nav": {
+    "dashboard": "ડેશબોર્ડ",
+    "farms": "ફાર્મ અને સુવિધાઓ",
+    "batches": "બૅચ",
+    "eggs": "ઈંડાનું ઉત્પાદન",
+    "feed": "ચારો અને સ્ટોક",
+    "health": "આરોગ્ય અને મૃત્યુદર",
+    "accounting": "હિસાબ",
+    "reports": "અહેવાલો",
+    "settings": "સેટિંગ્સ"
+  },
+  "roles": {
+    "owner": "માલિક · ટેનન્ટ એડમિન",
+    "manager": "મેનેજર",
+    "supervisor": "શેડ સુપરવાઇઝર",
+    "worker": "કામદાર",
+    "none": "કોઈ ભૂમિકા સોંપવામાં આવી નથી"
+  },
+  "shell": {
+    "brandLogo": "{{name}} નો લોગો",
+    "legalEntity": "કાનૂની એકમ",
+    "openMenu": "નેવિગેશન મેનૂ ખોલો",
+    "logOut": "લૉગ આઉટ",
+    "notifications": "સૂચનાઓ",
+    "pendingApprovals_one": "{{count}} મંજૂરી બાકી",
+    "pendingApprovals_other": "{{count}} મંજૂરીઓ બાકી",
+    "language": "ભાષા"
+  },
+  "entry": {
+    "type": {
+      "eggCollection": "ઈંડા સંગ્રહ",
+      "mortality": "મૃત્યુદર"
+    },
+    "unit": {
+      "eggCollection": "ઈંડા",
+      "mortality": "પક્ષીઓ"
+    },
+    "status": {
+      "pending": "સમીક્ષા બાકી",
+      "approved": "મંજૂર",
+      "rejected": "નામંજૂર"
+    },
+    "quantityLine": "{{quantity}} {{unit}}"
+  },
+  "approvals": {
+    "empty": "સમીક્ષા માટે કોઈ નોંધ રાહ જોઈ રહી નથી.",
+    "pending": "બાકી",
+    "submittedBy": "રજૂ કરનાર: <name/>",
+    "note": "— \"{{note}}\"",
+    "reasonPlaceholder": "નામંજૂરીનું કારણ (રજૂ કરનારને બતાવવામાં આવશે)",
+    "defaultRejectionReason": "સમીક્ષક દ્વારા નામંજૂર.",
+    "confirmReject": "નામંજૂરીની પુષ્ટિ કરો",
+    "approve": "મંજૂર કરો",
+    "reject": "નામંજૂર કરો",
+    "recentlyReviewed": "તાજેતરમાં સમીક્ષા કરેલ"
+  },
+  "auth": {
+    "login": {
+      "email": "ઇમેઇલ",
+      "password": "પાસવર્ડ",
+      "signIn": "લૉગ ઇન કરો",
+      "signingIn": "લૉગ ઇન થઈ રહ્યું છે…",
+      "demoAccounts": "ડેમો ખાતાં (પાસવર્ડ: {{password}})",
+      "demo": {
+        "owner": "માલિક",
+        "manager": "મેનેજર",
+        "supervisor": "સુપરવાઇઝર",
+        "worker": "કામદાર"
+      }
+    }
+  },
+  "placeholder": {
+    "pageFallback": "પૃષ્ઠ",
+    "comingSoon": "આગામી તબક્કામાં આવશે",
+    "noAccess": "પ્રવેશ નથી",
+    "notBuilt": "{{title}} હજી બન્યું નથી.",
+    "noAccessBody": "તમારી ભૂમિકા ({{role}}) ને {{title}} માટે પ્રવેશ નથી."
+  },
+  "charts": {
+    "tableView": "કોષ્ટક દૃશ્ય",
+    "chartView": "ચાર્ટ દૃશ્ય",
+    "month": "મહિનો",
+    "rankBar": {
+      "tooltip": "{{value}}{{unit}} હેન-ડે ઉત્પાદન"
+    },
+    "series": {
+      "collected": "એકત્ર",
+      "sold": "વેચાયેલ",
+      "rejected": "નામંજૂર"
+    }
+  },
+  "dashboard": {
+    "inMemoryNote": "ફક્ત મેમરીમાં ડેમો સ્થિતિ, સર્વર પર સાચવેલ નથી",
+    "owner": {
+      "title": "વ્યવસાયની ઝલક",
+      "metricsAria": "મુખ્ય મેટ્રિક્સ",
+      "metricsError": "વ્યવસાયના મેટ્રિક્સ લોડ થઈ શક્યા નથી",
+      "kpi": {
+        "liveBirds": "જીવંત પક્ષીઓની સંખ્યા",
+        "henDay": "હેન-ડે ઉત્પાદન",
+        "eggsMtd": "આ મહિને એકત્ર ઈંડા",
+        "eggRevenueMtd": "આ મહિને ઈંડાની આવક",
+        "feedCostMtd": "આ મહિને ચારાનો ખર્ચ",
+        "mortalityMtd": "આ મહિને મૃત્યુદર",
+        "netMargin": "ચોખ્ખો માર્જિન",
+        "pendingApprovals": "બાકી મંજૂરીઓ"
+      },
+      "revenue": {
+        "title": "આવક — છેલ્લા 12 મહિના",
+        "meta": "₹ લાખ · ડેમો શ્રેણી"
+      },
+      "farmComparison": {
+        "title": "ફાર્મની સરખામણી",
+        "meta": "હેન-ડે ઉત્પાદન · ડેમો ડેટા"
+      },
+      "eggRecon": {
+        "title": "ઈંડાનો મેળ — છેલ્લા 6 મહિના",
+        "meta": "એકત્ર વિરુદ્ધ વેચાયેલ વિરુદ્ધ નામંજૂર · ડેમો શ્રેણી"
+      },
+      "feedCost": {
+        "title": "ચારાનો ખર્ચ",
+        "meta": "₹ લાખ · 6 મહિના · ડેમો શ્રેણી"
+      },
+      "eggRevenue": {
+        "title": "ઈંડાની આવક",
+        "meta": "₹ લાખ · 6 મહિના · ડેમો શ્રેણી"
+      },
+      "approvals": {
+        "title": "મંજૂરીઓ અને ચેતવણીઓ",
+        "meta": "સમીક્ષાની રાહ જોતી કામદારની નોંધો · {{note}}"
+      },
+      "arAp": {
+        "title": "લેણાં અને દેવાં",
+        "meta": "ડેમો આંકડા",
+        "receivables": "બાકી લેણાં",
+        "payables": "બાકી દેવાં",
+        "collectedWithinTerms": "શરતોમાં વસૂલ થયેલ",
+        "settledThisCycle": "આ ચક્રમાં ચૂકવાયેલ",
+        "progressAria": "{{label}}: {{pct}}% {{caption}}"
+      }
+    },
+    "manager": {
+      "title": "મારા ફાર્મ",
+      "metricsAria": "સોંપાયેલા ફાર્મના મુખ્ય મેટ્રિક્સ",
+      "kpi": {
+        "liveBirds": "જીવંત પક્ષીઓ (સોંપાયેલ)",
+        "henDay": "હેન-ડે ઉત્પાદન",
+        "pendingApprovals": "બાકી મંજૂરીઓ",
+        "feedCostMtd": "આ મહિને ચારાનો ખર્ચ"
+      },
+      "avgOfAssigned": "સોંપાયેલા ફાર્મની સરેરાશ",
+      "approvals": {
+        "title": "મંજૂરીઓ",
+        "meta": "સમીક્ષાની રાહ જોતી કામદારની નોંધો · {{note}}"
+      },
+      "farmComparison": {
+        "title": "ફાર્મની સરખામણી",
+        "meta": "હેન-ડે ઉત્પાદન · તમારા ફાર્મ · ડેમો ડેટા",
+        "empty": "હજી સુધી તમને કોઈ ફાર્મ સોંપાયું નથી."
+      }
+    },
+    "supervisor": {
+      "title": "શેડની ઝલક",
+      "metricsAria": "તમારા શેડના મુખ્ય મેટ્રિક્સ",
+      "kpi": {
+        "pendingReview": "મારી સમીક્ષા બાકી",
+        "eggsToday": "આજનો ઈંડા સંગ્રહ",
+        "mortalityToday": "આજનો મૃત્યુદર"
+      },
+      "approvedPending": "{{approved}} મંજૂર · {{pending}} બાકી",
+      "toReview": {
+        "title": "સમીક્ષા માટેની નોંધો",
+        "meta": "કામદારની રજૂઆતો મંજૂર અથવા નામંજૂર કરો · {{note}}"
+      },
+      "today": {
+        "title": "આજે તમારા શેડમાં",
+        "meta": "સંગ્રહ અને મૃત્યુદર · ચારાની નોંધો હજી ડેમો સ્ટોરમાં નથી",
+        "empty": "આજે {{shed}} માં કંઈ નોંધાયું નથી."
+      }
+    }
+  },
+  "worker": {
+    "entry": {
+      "greeting": "નમસ્તે, {{name}}",
+      "demoMode": "ડેમો મોડ: નોંધો ફક્ત આ બ્રાઉઝર સત્રમાં રહે છે અને સર્વર પર સાચવવામાં આવતી નથી.",
+      "actions": {
+        "eggCollection": {
+          "title": "ઈંડા સંગ્રહ નોંધો",
+          "hint": "તમારા શેડમાંથી એકત્ર કરેલા ઈંડા ગણો"
+        },
+        "mortality": {
+          "title": "મૃત્યુ નોંધો",
+          "hint": "મૃત મળેલા પક્ષીઓની જાણ કરો"
+        }
+      },
+      "submittedAwaitingApproval": "રજૂ થયું — સુપરવાઇઝરની મંજૂરીની રાહ",
+      "recordAnother": "બીજું નોંધો",
+      "done": "પૂર્ણ",
+      "cancelTitle": "રદ કરો અને પાછા જાઓ",
+      "farm": "ફાર્મ",
+      "shed": "શેડ",
+      "batch": "બૅચ",
+      "quantity": {
+        "eggCollection": "એકત્ર ઈંડા",
+        "mortality": "મૃત મળેલા પક્ષીઓ"
+      },
+      "quantityError": "1 થી {{max}} સુધીની પૂર્ણ સંખ્યા દાખલ કરો.",
+      "note": "નોંધ",
+      "submit": "મંજૂરી માટે રજૂ કરો",
+      "myEntries": "મારી તાજેતરની નોંધો",
+      "noEntries": "તમે હજી સુધી કંઈ રજૂ કર્યું નથી.",
+      "whyRejected": "શા માટે નામંજૂર થયું",
+      "noReason": "કોઈ કારણ આપવામાં આવ્યું નથી.",
+      "resubmit": "સુધારો અને ફરી રજૂ કરો"
+    }
+  },
+  "farms": {
+    "subtitle": "તમારા ફાર્મ અને તેમાંના શેડ, ગોદામ અને અન્ય સુવિધાઓ.",
+    "loadError": "ફાર્મ લોડ થઈ શક્યા નથી",
+    "empty": "હજી સુધી કોઈ ફાર્મ નથી.",
+    "noFacilities": "આ ફાર્મમાં હજી કોઈ સુવિધા નથી.",
+    "facilitiesHeading": "સુવિધાઓ",
+    "facilityType": {
+      "layerShed": "લેયર શેડ",
+      "brooderShed": "બ્રૂડર શેડ",
+      "rearingShed": "ઉછેર શેડ",
+      "hatchery": "હેચરી",
+      "godown": "ગોદામ",
+      "other": "અન્ય"
+    },
+    "addFarm": {
+      "title": "ફાર્મ ઉમેરો",
+      "name": "ફાર્મનું નામ",
+      "legalEntityIdOptional": "કાનૂની એકમ આઈડી (વૈકલ્પિક)",
+      "submit": "ફાર્મ ઉમેરો",
+      "submitting": "ઉમેરાઈ રહ્યું છે…",
+      "success": "ફાર્મ “{{name}}” ઉમેરાયું."
+    },
+    "addFacility": {
+      "title": "સુવિધા ઉમેરો",
+      "type": "પ્રકાર",
+      "name": "સુવિધાનું નામ",
+      "submit": "સુવિધા ઉમેરો",
+      "submitting": "ઉમેરાઈ રહ્યું છે…",
+      "success": "સુવિધા “{{name}}” ઉમેરાઈ."
+    },
+    "required": "{{field}} જરૂરી છે."
+  },
+  "batches": {
+    "subtitle": "તમારા શેડમાં મૂકેલા પક્ષીઓ અને સુવિધાઓ વચ્ચે તેમની હેરફેર.",
+    "loadError": "બૅચ લોડ થઈ શક્યા નથી",
+    "empty": "હજી સુધી કોઈ બૅચ નથી.",
+    "status": {
+      "active": "સક્રિય",
+      "closed": "બંધ"
+    },
+    "totalLive": "કુલ જીવંત પક્ષીઓ",
+    "byFacility": "સુવિધા પ્રમાણે જીવંત પક્ષીઓ",
+    "noBirds": "કોઈ જીવંત પક્ષી નથી.",
+    "source": {
+      "externalSupplier": "બહારનો સપ્લાયર",
+      "ownRearing": "પોતાનો ઉછેર"
+    },
+    "create": {
+      "title": "બૅચ ઉમેરો",
+      "code": "બૅચ કોડ",
+      "source": "સ્રોત",
+      "facility": "સુવિધા",
+      "facilityPlaceholder": "સુવિધા પસંદ કરો",
+      "quantity": "શરૂઆતની સંખ્યા (પક્ષીઓ)",
+      "submit": "બૅચ બનાવો",
+      "submitting": "બનાવાઈ રહ્યું છે…",
+      "success": "બૅચ “{{code}}” બનાવાયો.",
+      "noFacilities": "પક્ષીઓ મૂકવા માટે હજી કોઈ સુવિધા નથી."
+    },
+    "transfer": {
+      "open": "સ્થાનાંતરણની વિનંતી કરો",
+      "title": "સ્થાનાંતરણની વિનંતી",
+      "from": "કઈ સુવિધામાંથી",
+      "to": "કઈ સુવિધામાં",
+      "toPlaceholder": "સુવિધા પસંદ કરો",
+      "quantity": "ખસેડવાના પક્ષીઓ",
+      "submit": "સ્થાનાંતરણની વિનંતી કરો",
+      "submitting": "વિનંતી મોકલાઈ રહી છે…",
+      "success": "સ્થાનાંતરણની વિનંતી મોકલાઈ. મેળવનાર પક્ષ પુષ્ટિ કરે પછી જ પક્ષીઓ ખસશે.",
+      "noSource": "કોઈ પણ સુવિધામાં આ બૅચના જીવંત પક્ષીઓ નથી, તેથી સ્થાનાંતરિત કરવા કંઈ નથી.",
+      "noDestination": "એવી કોઈ અન્ય સુવિધા નથી જ્યાં તમે પક્ષીઓ મોકલી શકો.",
+      "available": "{{n}} જીવંત"
+    },
+    "pending": {
+      "title": "તમારી રાહ જોતાં સ્થાનાંતરણો",
+      "meta": "પક્ષીઓ તમારા શેડમાં પહોંચે ત્યારે પ્રાપ્તિની પુષ્ટિ કરો",
+      "loadError": "બાકી સ્થાનાંતરણો લોડ થઈ શક્યા નથી",
+      "empty": "તમારી રાહ જોતું કોઈ સ્થાનાંતરણ નથી.",
+      "summary": "{{quantity}}, <from/> થી <to/> માં",
+      "requestedBy": "વિનંતી કરનાર: {{name}} · {{when}}",
+      "receive": "સ્વીકારો",
+      "receiving": "સ્વીકારાઈ રહ્યું છે…",
+      "received": "સ્થાનાંતરણ સ્વીકારાયું."
+    },
+    "close": {
+      "open": "બૅચ બંધ કરો",
+      "confirm": "બૅચ “{{code}}” બંધ કરવો છે? આ પાછું ફેરવી શકાશે નહીં.",
+      "confirmYes": "હા, બૅચ બંધ કરો",
+      "closing": "બંધ થઈ રહ્યું છે…",
+      "success": "બૅચ “{{code}}” બંધ કરાયો."
+    },
+    "required": "{{field}} જરૂરી છે.",
+    "invalidQuantity": "શૂન્યથી વધુ પક્ષીઓની પૂર્ણ સંખ્યા દાખલ કરો."
+  }
+}

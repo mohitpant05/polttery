@@ -1,3 +1,4 @@
+import type { ParseKeys, TFunction } from 'i18next';
 import type { ComponentType, SVGProps } from 'react';
 import {
   AccountingIcon,
@@ -13,12 +14,16 @@ import {
 
 export type Role = 'owner' | 'manager' | 'supervisor' | 'worker';
 
-export const ROLE_LABEL: Record<Role, string> = {
-  owner: 'Owner · Tenant Admin',
-  manager: 'Manager',
-  supervisor: 'Shed Supervisor',
-  worker: 'Worker',
-};
+const ROLE_LABEL_KEY = {
+  owner: 'roles.owner',
+  manager: 'roles.manager',
+  supervisor: 'roles.supervisor',
+  worker: 'roles.worker',
+} as const satisfies Record<Role, string>;
+
+function isRole(name: string): name is Role {
+  return name in ROLE_LABEL_KEY;
+}
 
 export const ROLE_AVATAR: Record<Role, { from: string; to: string }> = {
   owner: { from: '#fbcfe8', to: '#f9a8d4' },
@@ -27,30 +32,31 @@ export const ROLE_AVATAR: Record<Role, { from: string; to: string }> = {
   worker: { from: '#ffd9ad', to: '#ffb877' },
 };
 
-export function roleLabel(roles: string[]): string {
+/** Display name of the user's primary role. A custom role name comes from the API and is shown as-is. */
+export function roleLabel(roles: string[], t: TFunction): string {
   for (const r of roles) {
-    if (r in ROLE_LABEL) return ROLE_LABEL[r as Role];
+    if (isRole(r)) return t(ROLE_LABEL_KEY[r]);
   }
-  return roles[0] ?? 'No role assigned';
+  return roles[0] ?? t('roles.none');
 }
 
 export type NavItem = {
-  label: string;
+  labelKey: ParseKeys;
   path: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   roles: Role[];
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: DashboardIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
-  { label: 'Farms & Facilities', path: '/farms', icon: FarmsIcon, roles: ['owner', 'manager'] },
-  { label: 'Batches', path: '/batches', icon: BatchesIcon, roles: ['owner', 'manager', 'supervisor'] },
-  { label: 'Egg Production', path: '/eggs', icon: EggsIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
-  { label: 'Feed & Inventory', path: '/feed', icon: FeedIcon, roles: ['owner', 'manager', 'supervisor'] },
-  { label: 'Health & Mortality', path: '/health', icon: HealthIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
-  { label: 'Accounting', path: '/accounting', icon: AccountingIcon, roles: ['owner', 'manager'] },
-  { label: 'Reports', path: '/reports', icon: ReportsIcon, roles: ['owner', 'manager'] },
-  { label: 'Settings', path: '/settings', icon: SettingsIcon, roles: ['owner'] },
+  { labelKey: 'nav.dashboard', path: '/', icon: DashboardIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
+  { labelKey: 'nav.farms', path: '/farms', icon: FarmsIcon, roles: ['owner', 'manager'] },
+  { labelKey: 'nav.batches', path: '/batches', icon: BatchesIcon, roles: ['owner', 'manager', 'supervisor'] },
+  { labelKey: 'nav.eggs', path: '/eggs', icon: EggsIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
+  { labelKey: 'nav.feed', path: '/feed', icon: FeedIcon, roles: ['owner', 'manager', 'supervisor'] },
+  { labelKey: 'nav.health', path: '/health', icon: HealthIcon, roles: ['owner', 'manager', 'supervisor', 'worker'] },
+  { labelKey: 'nav.accounting', path: '/accounting', icon: AccountingIcon, roles: ['owner', 'manager'] },
+  { labelKey: 'nav.reports', path: '/reports', icon: ReportsIcon, roles: ['owner', 'manager'] },
+  { labelKey: 'nav.settings', path: '/settings', icon: SettingsIcon, roles: ['owner'] },
 ];
 
 export function navForRoles(roles: string[]): NavItem[] {

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useChartTooltip } from '../../lib/chartTooltip';
 import { Truncate } from '../Truncate';
 
@@ -13,6 +14,7 @@ type Props = {
 const PAD = { t: 10, r: 40, b: 10, l: 112 };
 
 export function RankBar({ labels, values, ramp, unit = '%', width = 320, height = 190 }: Props) {
+  const { t } = useTranslation();
   const tooltip = useChartTooltip();
   const plotW = width - PAD.l - PAD.r;
   const plotH = height - PAD.t - PAD.b;
@@ -34,8 +36,7 @@ export function RankBar({ labels, values, ramp, unit = '%', width = 320, height 
             <>
               <strong>{labels[d.i]}</strong>
               <br />
-              {d.v.toFixed(1)}
-              {unit} hen-day production
+              {t('charts.rankBar.tooltip', { value: d.v.toFixed(1), unit })}
             </>,
           );
         return (

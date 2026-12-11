@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -537,4 +538,113 @@ func TestAuditTrail(t *testing.T) {
 	if !strings.Contains(meta, tid) || !strings.Contains(meta, testapi.BatchR304ID) {
 		t.Errorf("transfer_received metadata lacks ids: %s", meta)
 	}
+}
+
+func listPending(t *testing.T, e *testapi.Env, c testapi.Creds) map[string]*farmv1.PendingTransfer {
+	t.Helper()
+	r, err := e.Batches.ListPendingTransfers(bg, testapi.Req(c, &farmv1.ListPendingTransfersRequest{}))
+	if err != nil {
+		t.Fatalf("list pending transfers: %v", err)
+	}
+	out := map[string]*farmv1.PendingTransfer{}
+	for _, tr := range r.Msg.Transfers {
+		out[tr.Id] = tr
+	}
+	return out
+}
+
+func TestListPendingTransfers(t *testing.T) {
+	e := testapi.New(t)
+	owner := e.Login(t, testapi.Owner)                                 // unrestricted
+	sup := e.Login(t, testapi.Supervisor)                              // Shed 3 only
+	mgr := e.Login(t, testapi.Manager)                                 // Shed 3 + Greenfield Shed 2
+	shed9 := mustFacility(t, e, owner, testapi.RampurFarmID, "Shed 9") // assigned to nobody
+
+	// Shed 3 -> Greenfield Shed 2, requested by the supervisor.
+	toGreenfield, err := requestTransfer(e, sup, testapi.BatchR304ID, testapi.Shed3ID, testapi.GreenfieldShed2, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Shed 3 -> Shed 9 (nobody but the owner can receive here).
+	toShed9, err := requestTransfer(e, owner, testapi.BatchR304ID, testapi.Shed3ID, shed9, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("an unrestricted caller sees every pending transfer in the tenant", func(t *testing.T) {
+		got := listPending(t, e, owner)
+		if len(got) != 2 || got[toGreenfield] == nil || got[toShed9] == nil {
+			t.Fatalf("owner sees %v; want both transfers", got)
+		}
+	})
+	t.Run("fields are populated with names, not just ids", func(t *testing.T) {
+		tr := listPending(t, e, owner)[toGreenfield]
+		if tr.BatchId != testapi.BatchR304ID || tr.BatchCode != "Batch R3-04" ||
+			tr.FromFacilityId != testapi.Shed3ID || tr.FromFacilityName != "Shed 3" ||
+			tr.ToFacilityId != testapi.GreenfieldShed2 || tr.ToFacilityName == "" ||
+			tr.Quantity != 100 || tr.RequestedByName != "Vikram Shah" {
+			t.Fatalf("unexpected transfer: %v", tr)
+		}
+		if _, err := time.Parse(time.RFC3339, tr.RequestedAt); err != nil {
+			t.Fatalf("requested_at %q is not RFC3339: %v", tr.RequestedAt, err)
+		}
+	})
+	t.Run("a restricted caller sees only transfers into their own facilities", func(t *testing.T) {
+		got := listPending(t, e, mgr)
+		if len(got) != 1 || got[toGreenfield] == nil {
+			t.Fatalf("manager sees %v; want only the Greenfield Shed 2 transfer", got)
+		}
+	})
+	t.Run("a restricted caller with nothing inbound sees nothing", func(t *testing.T) {
+		// The supervisor is assigned to the SOURCE of both transfers (and
+		// requested one), but is the destination of neither.
+		if got := listPending(t, e, sup); len(got) != 0 {
+			t.Fatalf("supervisor sees %v; want none", got)
+		}
+	})
+	t.Run("the requester does not need the transfer in their own list to be able to receive", func(t *testing.T) {
+		// This is read-only: ReceiveBatchTransfer behaviour is unchanged.
+		if err := receive(e, mgr, toGreenfield); err != nil {
+			t.Fatalf("receive by assigned destination: %v", err)
+		}
+	})
+	t.Run("received transfers drop off the list", func(t *testing.T) {
+		got := listPending(t, e, owner)
+		if len(got) != 1 || got[toShed9] == nil {
+			t.Fatalf("owner sees %v after receipt; want only the Shed 9 transfer", got)
+		}
+		if got := listPending(t, e, mgr); len(got) != 0 {
+			t.Fatalf("manager still sees %v", got)
+		}
+	})
+	t.Run("listing does not change any transfer", func(t *testing.T) {
+		var status string
+		_ = e.Pool.QueryRow(bg, `SELECT status FROM batch_transfers WHERE id = $1`, toShed9).Scan(&status)
+		if status != "requested" {
+			t.Fatalf("status = %q", status)
+		}
+	})
+}
+
+func TestListPendingTransfersAuthAndTenancy(t *testing.T) {
+	e := testapi.New(t)
+	other := e.SeedOtherTenant(t)
+
+	call := func(c testapi.Creds) error {
+		_, err := e.Batches.ListPendingTransfers(bg, testapi.Req(c, &farmv1.ListPendingTransfersRequest{}))
+		return err
+	}
+	testapi.WantCode(t, call(e.Login(t, testapi.Worker)), connect.CodePermissionDenied) // no batches.transfer
+	testapi.WantCode(t, call(testapi.Creds{}), connect.CodeUnauthenticated)
+
+	t.Run("tenants only see their own pending transfers", func(t *testing.T) {
+		mine := listPending(t, e, e.Login(t, testapi.Owner))
+		if len(mine) != 0 || mine[other.TransferID] != nil {
+			t.Fatalf("Sundar owner sees %v", mine)
+		}
+		theirs := listPending(t, e, e.Login(t, other.OwnerEmail))
+		if len(theirs) != 1 || theirs[other.TransferID] == nil {
+			t.Fatalf("Other owner sees %v; want exactly its own transfer", theirs)
+		}
+	})
 }

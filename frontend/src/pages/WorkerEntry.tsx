@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EntryStatusBadge } from '../components/EntryStatusBadge';
 import { CheckIcon, EggsIcon, HealthIcon } from '../components/icons';
 import { PageHeader } from '../components/PageHeader';
 import { Truncate } from '../components/Truncate';
-import { assignmentParts } from '../lib/assignment';
+import { primaryAssignment } from '../lib/assignment';
 import { useAuth } from '../lib/auth';
 import { BATCH_OPTIONS } from '../lib/demoData';
-import { demoAssignmentFor } from '../lib/demoAssignment';
 import { useDemoStore } from '../lib/demoStore';
 import type { EntryType, WorkerEntry as WorkerEntryRecord } from '../lib/demoStore';
-import { ENTRY_TYPE_LABEL, ENTRY_UNIT } from '../lib/entryLabels';
+import { ENTRY_ACTION_KEY, ENTRY_QUANTITY_LABEL_KEY, ENTRY_TYPE_KEY, ENTRY_UNIT_KEY } from '../lib/entryLabels';
 import { formatCount, formatDateTime } from '../lib/format';
 
 type Props = { initialAction?: EntryType };
@@ -19,9 +19,9 @@ type Draft = { batch: string; quantity: string; note: string };
 
 const MAX_QUANTITY: Record<EntryType, number> = { egg_collection: 100000, mortality: 5000 };
 
-const ACTIONS: { type: EntryType; title: string; hint: string; tone: string; Icon: typeof EggsIcon }[] = [
-  { type: 'egg_collection', title: 'Record egg collection', hint: 'Count eggs collected from your shed', tone: 'from-mint-from to-mint-to', Icon: EggsIcon },
-  { type: 'mortality', title: 'Record mortality', hint: 'Report birds found dead', tone: 'from-blush-from to-blush-to', Icon: HealthIcon },
+const ACTIONS: { type: EntryType; tone: string; Icon: typeof EggsIcon }[] = [
+  { type: 'egg_collection', tone: 'from-mint-from to-mint-to', Icon: EggsIcon },
+  { type: 'mortality', tone: 'from-blush-from to-blush-to', Icon: HealthIcon },
 ];
 
 const emptyDraft: Draft = { batch: BATCH_OPTIONS[0], quantity: '', note: '' };
@@ -29,10 +29,17 @@ const emptyDraft: Draft = { batch: BATCH_OPTIONS[0], quantity: '', note: '' };
 const FIELD = 'min-h-12 w-full rounded-[12px] border border-border bg-white px-3 text-base text-ink';
 
 export function WorkerEntry({ initialAction }: Props) {
+  const { t } = useTranslation();
   const { state } = useAuth();
   const { entries, submitEntry } = useDemoStore();
   const user = state.status === 'authenticated' ? state.user : null;
-  const [farm, shed] = assignmentParts(demoAssignmentFor(user?.roles ?? []));
+  // First real facility assignment. None means unrestricted scope: there is no
+  // single "my shed", so the form shows a neutral fallback.
+  const assignment = primaryAssignment(user?.assignedFacilities ?? []);
+  const farm = assignment?.farmName ?? '';
+  const shed = assignment?.facilityName ?? '';
+  const farmText = farm || t('common.noFacilityAssigned');
+  const shedText = shed || t('common.noFacilityAssigned');
   const [action, setAction] = useState<EntryType | null>(initialAction ?? null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +71,7 @@ export function WorkerEntry({ initialAction }: Props) {
     const quantity = Number(draft.quantity);
     const max = MAX_QUANTITY[action];
     if (draft.quantity.trim() === '' || !Number.isInteger(quantity) || quantity < 1 || quantity > max) {
-      setError(`Enter a whole number from 1 to ${max.toLocaleString('en-IN')}.`);
+      setError(t('worker.entry.quantityError', { max: max.toLocaleString('en-IN') }));
       return;
     }
     submitEntry({
@@ -83,52 +90,56 @@ export function WorkerEntry({ initialAction }: Props) {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title={`Hello, ${(user?.displayName ?? '').split(' ')[0]}`} subtitle={`${farm} · ${shed}`} />
+      <PageHeader
+        title={t('worker.entry.greeting', { name: (user?.displayName ?? '').split(' ')[0] })}
+        subtitle={farm && shed ? `${farm} · ${shed}` : t('common.noFacilityAssigned')}
+      />
 
       <p className="mb-3 rounded-[12px] bg-page-2 px-3 py-2 text-[11.5px] text-ink-muted">
-        Demo mode: entries are kept in this browser session only and are not saved to the server.
+        {t('worker.entry.demoMode')}
       </p>
 
       {submitted && action ? (
         <div role="status" className="mb-4 rounded-[22px] border border-good/30 bg-good/10 p-4">
           <div className="flex items-center gap-2 text-[15px] font-extrabold text-[#0a7a2f]">
             <CheckIcon className="size-5" />
-            Submitted — awaiting supervisor approval
+            {t('worker.entry.submittedAwaitingApproval')}
           </div>
           <p className="mt-1 text-[12.5px] text-ink-2">
-            {ENTRY_TYPE_LABEL[submitted.type]}: {formatCount(submitted.quantity)} {ENTRY_UNIT[submitted.type]}
+            {t(ENTRY_TYPE_KEY[submitted.type])}:{' '}
+            {t('entry.quantityLine', { quantity: formatCount(submitted.quantity), unit: t(ENTRY_UNIT_KEY[submitted.type]) })}
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={() => open(submitted.type)} className="min-h-12 flex-1 rounded-[12px] bg-accent px-4 text-[14px] font-bold text-white">
-              Record another
+              {t('worker.entry.recordAnother')}
             </button>
             <button type="button" onClick={close} className="min-h-12 flex-1 rounded-[12px] border border-border bg-white px-4 text-[14px] font-semibold text-ink-2">
-              Done
+              {t('worker.entry.done')}
             </button>
           </div>
         </div>
       ) : action ? (
         <form onSubmit={onSubmit} noValidate className="mb-4 flex flex-col gap-3.5 rounded-[22px] border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(23,21,34,0.04),0_12px_32px_-12px_rgba(23,21,34,0.14)]">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-extrabold">{ENTRY_TYPE_LABEL[action]}</h2>
-            <button type="button" onClick={close} title="Cancel and go back" className="min-h-10 rounded-[10px] px-3 text-[12.5px] font-semibold text-ink-2">
-              Cancel
+            <h2 className="text-[16px] font-extrabold">{t(ENTRY_TYPE_KEY[action])}</h2>
+            <button type="button" onClick={close} title={t('worker.entry.cancelTitle')} className="min-h-10 rounded-[10px] px-3 text-[12.5px] font-semibold text-ink-2">
+              {t('common.cancel')}
             </button>
           </div>
 
           <dl className="grid grid-cols-2 gap-2 text-[12.5px]">
             <div className="min-w-0 rounded-[12px] bg-page-2 px-3 py-2">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">Farm</dt>
-              <dd className="font-semibold"><Truncate text={farm} max={18} /></dd>
+              <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">{t('worker.entry.farm')}</dt>
+              <dd className="font-semibold"><Truncate text={farmText} max={18} /></dd>
             </div>
             <div className="min-w-0 rounded-[12px] bg-page-2 px-3 py-2">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">Shed</dt>
-              <dd className="font-semibold"><Truncate text={shed} /></dd>
+              <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">{t('worker.entry.shed')}</dt>
+              <dd className="font-semibold"><Truncate text={shedText} /></dd>
             </div>
           </dl>
 
           <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
-            Batch
+            {t('worker.entry.batch')}
             <select value={draft.batch} onChange={(e) => setDraft({ ...draft, batch: e.target.value })} className={FIELD}>
               {BATCH_OPTIONS.map((b) => (
                 <option key={b} value={b}>{b}</option>
@@ -137,7 +148,7 @@ export function WorkerEntry({ initialAction }: Props) {
           </label>
 
           <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
-            {action === 'egg_collection' ? 'Eggs collected' : 'Birds found dead'}
+            {t(ENTRY_QUANTITY_LABEL_KEY[action])}
             <input
               type="number"
               inputMode="numeric"
@@ -158,7 +169,7 @@ export function WorkerEntry({ initialAction }: Props) {
           </label>
 
           <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
-            Note <span className="font-normal text-ink-muted">(optional)</span>
+            {t('worker.entry.note')} <span className="font-normal text-ink-muted">{t('common.optional')}</span>
             <textarea
               rows={2}
               maxLength={200}
@@ -169,12 +180,12 @@ export function WorkerEntry({ initialAction }: Props) {
           </label>
 
           <button type="submit" className="min-h-14 rounded-[14px] bg-gradient-to-br from-accent to-accent-2 px-4 text-[15px] font-extrabold text-white">
-            Submit for approval
+            {t('worker.entry.submit')}
           </button>
         </form>
       ) : (
         <div className="mb-4 grid gap-3">
-          {ACTIONS.map(({ type, title, hint, tone, Icon }) => (
+          {ACTIONS.map(({ type, tone, Icon }) => (
             <button
               key={type}
               type="button"
@@ -185,8 +196,8 @@ export function WorkerEntry({ initialAction }: Props) {
                 <Icon className="size-6" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[16px] font-extrabold">{title}</span>
-                <span className="block text-[12.5px] text-ink-2">{hint}</span>
+                <span className="block text-[16px] font-extrabold">{t(ENTRY_ACTION_KEY[type].title)}</span>
+                <span className="block text-[12.5px] text-ink-2">{t(ENTRY_ACTION_KEY[type].hint)}</span>
               </span>
             </button>
           ))}
@@ -194,9 +205,9 @@ export function WorkerEntry({ initialAction }: Props) {
       )}
 
       <section aria-labelledby="my-entries">
-        <h2 id="my-entries" className="mb-2 text-[14px] font-bold">My recent entries</h2>
+        <h2 id="my-entries" className="mb-2 text-[14px] font-bold">{t('worker.entry.myEntries')}</h2>
         {mine.length === 0 ? (
-          <p className="rounded-[16px] border border-border bg-surface p-4 text-[12.5px] text-ink-muted">You have not submitted anything yet.</p>
+          <p className="rounded-[16px] border border-border bg-surface p-4 text-[12.5px] text-ink-muted">{t('worker.entry.noEntries')}</p>
         ) : (
           <ul className="flex flex-col gap-2.5">
             {mine.map((entry) => (
@@ -204,7 +215,7 @@ export function WorkerEntry({ initialAction }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 text-[13px]">
                     <div className="font-bold">
-                      {ENTRY_TYPE_LABEL[entry.type]} · {formatCount(entry.quantity)} {ENTRY_UNIT[entry.type]}
+                      {t(ENTRY_TYPE_KEY[entry.type])} · {t('entry.quantityLine', { quantity: formatCount(entry.quantity), unit: t(ENTRY_UNIT_KEY[entry.type]) })}
                     </div>
                     <div className="text-[11.5px] text-ink-muted">
                       <Truncate text={entry.batch} /> · {formatDateTime(entry.submittedAt)}
@@ -214,10 +225,10 @@ export function WorkerEntry({ initialAction }: Props) {
                 </div>
                 {entry.status === 'rejected' && (
                   <div className="mt-2.5 rounded-[12px] bg-critical/5 p-2.5 text-[12.5px]">
-                    <div className="font-bold text-[#b4231f]">Why it was rejected</div>
-                    <p className="text-ink-2">{entry.rejectionReason ?? 'No reason was given.'}</p>
+                    <div className="font-bold text-[#b4231f]">{t('worker.entry.whyRejected')}</div>
+                    <p className="text-ink-2">{entry.rejectionReason ?? t('worker.entry.noReason')}</p>
                     <button type="button" onClick={() => resubmit(entry)} className="mt-2 min-h-11 rounded-[10px] bg-accent px-4 text-[12.5px] font-bold text-white">
-                      Fix and resubmit
+                      {t('worker.entry.resubmit')}
                     </button>
                   </div>
                 )}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
@@ -626,4 +627,59 @@ func (s *Service) CloseBatch(ctx context.Context, req *connect.Request[farmv1.Cl
 		return nil, s.fail(ctx, p, "close batch", err)
 	}
 	return connect.NewResponse(&farmv1.CloseBatchResponse{}), nil
+}
+
+// ListPendingTransfers returns the transfers waiting for THIS caller to act
+// on: status 'requested' and a destination the caller may receive into. It
+// uses the same rule as ReceiveBatchTransfer (destination in scope), so every
+// row returned is one the caller is actually permitted to receive. An
+// unrestricted caller sees every pending transfer in the tenant. Read-only.
+func (s *Service) ListPendingTransfers(ctx context.Context, _ *connect.Request[farmv1.ListPendingTransfersRequest]) (*connect.Response[farmv1.ListPendingTransfersResponse], error) {
+	p, err := authorize(ctx, PermBatchesTransfer)
+	if err != nil {
+		return nil, err
+	}
+	out := &farmv1.ListPendingTransfersResponse{Transfers: []*farmv1.PendingTransfer{}}
+	err = database.WithTenant(ctx, s.db, p.TenantID, func(tx pgx.Tx) error {
+		scope, err := auth.AssignedFacilityIDsFor(ctx, tx, p)
+		if err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT t.id::text, t.batch_id::text, b.code,
+			       t.from_facility_id::text, ff.name,
+			       t.to_facility_id::text, tf.name,
+			       t.quantity, u.display_name, t.requested_at
+			FROM batch_transfers t
+			JOIN batches b     ON b.id = t.batch_id AND b.tenant_id = t.tenant_id
+			JOIN facilities ff ON ff.id = t.from_facility_id AND ff.tenant_id = t.tenant_id
+			JOIN facilities tf ON tf.id = t.to_facility_id AND tf.tenant_id = t.tenant_id
+			JOIN users u       ON u.id = t.requested_by
+			WHERE t.tenant_id = $1
+			  AND t.status = 'requested'
+			  AND (NOT $2::bool OR t.to_facility_id = ANY($3::uuid[]))
+			ORDER BY t.requested_at, t.id`,
+			p.TenantID, scope.Restricted(), scope.Strings())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var tr farmv1.PendingTransfer
+			var requestedAt time.Time
+			if err := rows.Scan(&tr.Id, &tr.BatchId, &tr.BatchCode,
+				&tr.FromFacilityId, &tr.FromFacilityName,
+				&tr.ToFacilityId, &tr.ToFacilityName,
+				&tr.Quantity, &tr.RequestedByName, &requestedAt); err != nil {
+				return err
+			}
+			tr.RequestedAt = requestedAt.UTC().Format(time.RFC3339)
+			out.Transfers = append(out.Transfers, &tr)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, s.fail(ctx, p, "list pending transfers", err)
+	}
+	return connect.NewResponse(out), nil
 }

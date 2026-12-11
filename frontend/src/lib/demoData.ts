@@ -1,13 +1,18 @@
 export const DEMO_FARMS = [
   { name: 'Rampur Layer Farm', henDayPct: 91.2 },
-  { name: 'Greenfield Shed 2', henDayPct: 88.7 },
+  { name: 'Greenfield Farm', henDayPct: 88.7 },
   { name: 'Hillcrest Rearing', henDayPct: 86.1 },
   { name: 'Sundar East Unit', henDayPct: 84.5 },
   { name: 'Lakeview Farm', henDayPct: 79.8 },
 ];
 
-export const MONTHS_12 = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
-export const MONTHS_6 = MONTHS_12.slice(-6);
+// Demo series run Dec..Nov. Month names are locale formatting (Intl), not copy.
+const MONTH_INDEXES_12 = [11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export function monthLabels12(locale: string): string[] {
+  const fmt = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  return MONTH_INDEXES_12.map((m) => fmt.format(new Date(Date.UTC(2000, m, 1))));
+}
 
 // ₹ lakh; last six months are sold eggs × ~₹3.15 so the charts agree with each other.
 export const REVENUE_12_LAKH = [31.0, 30.2, 31.8, 33.5, 34.9, 35.6, 36.5, 37.5, 38.4, 38.1, 39.4, 40.3];
@@ -21,8 +26,8 @@ export const EGG_RECON_6 = {
 };
 
 export const AR_AP = {
-  receivables: { outstanding: '₹18.4L', onTimePct: 72, label: 'collected within terms' },
-  payables: { outstanding: '₹9.6L', settledPct: 55, label: 'settled this cycle' },
+  receivables: { outstanding: '₹18.4L', onTimePct: 72 },
+  payables: { outstanding: '₹9.6L', settledPct: 55 },
 };
 
 export const MANAGER_SCOPE = {

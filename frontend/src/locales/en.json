@@ -1,0 +1,329 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "optional": "(optional)",
+    "unreachable": "Could not reach the server.",
+    "noFacilityAssigned": "No facility assigned",
+    "demoFigure": "Demo figure",
+    "liveDemoSession": "Live — this demo session",
+    "subtitleWithContext": "{{date}} · {{detail}}",
+    "pctWithCaption": "{{pct}}% {{caption}}",
+    "birds_one": "{{n}} bird",
+    "birds_other": "{{n}} birds"
+  },
+  "app": {
+    "name": "Farm Operations Platform"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "farms": "Farms & Facilities",
+    "batches": "Batches",
+    "eggs": "Egg Production",
+    "feed": "Feed & Inventory",
+    "health": "Health & Mortality",
+    "accounting": "Accounting",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "roles": {
+    "owner": "Owner · Tenant Admin",
+    "manager": "Manager",
+    "supervisor": "Shed Supervisor",
+    "worker": "Worker",
+    "none": "No role assigned"
+  },
+  "shell": {
+    "brandLogo": "{{name}} logo",
+    "legalEntity": "Legal entity",
+    "openMenu": "Open navigation menu",
+    "logOut": "Log out",
+    "notifications": "Notifications",
+    "pendingApprovals_one": "{{count}} pending approval",
+    "pendingApprovals_other": "{{count}} pending approvals",
+    "language": "Language"
+  },
+  "entry": {
+    "type": {
+      "eggCollection": "Egg collection",
+      "mortality": "Mortality"
+    },
+    "unit": {
+      "eggCollection": "eggs",
+      "mortality": "birds"
+    },
+    "status": {
+      "pending": "Pending review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "quantityLine": "{{quantity}} {{unit}}"
+  },
+  "approvals": {
+    "empty": "No entries waiting for review.",
+    "pending": "Pending",
+    "submittedBy": "Submitted by <name/>",
+    "note": "— \"{{note}}\"",
+    "reasonPlaceholder": "Reason for rejection (shown to the submitter)",
+    "defaultRejectionReason": "Rejected by reviewer.",
+    "confirmReject": "Confirm rejection",
+    "approve": "Approve",
+    "reject": "Reject",
+    "recentlyReviewed": "Recently reviewed"
+  },
+  "auth": {
+    "login": {
+      "email": "Email",
+      "password": "Password",
+      "signIn": "Sign in",
+      "signingIn": "Signing in…",
+      "demoAccounts": "Demo accounts (password: {{password}})",
+      "demo": {
+        "owner": "Owner",
+        "manager": "Manager",
+        "supervisor": "Supervisor",
+        "worker": "Worker"
+      }
+    }
+  },
+  "placeholder": {
+    "pageFallback": "Page",
+    "comingSoon": "Coming in a later phase",
+    "noAccess": "No access",
+    "notBuilt": "{{title}} is not built yet.",
+    "noAccessBody": "Your role ({{role}}) does not have access to {{title}}."
+  },
+  "charts": {
+    "tableView": "Table view",
+    "chartView": "Chart view",
+    "month": "Month",
+    "rankBar": {
+      "tooltip": "{{value}}{{unit}} hen-day production"
+    },
+    "series": {
+      "collected": "Collected",
+      "sold": "Sold",
+      "rejected": "Rejected"
+    }
+  },
+  "dashboard": {
+    "inMemoryNote": "in-memory demo state, not saved to the server",
+    "owner": {
+      "title": "Business overview",
+      "metricsAria": "Key metrics",
+      "metricsError": "Business metrics could not be loaded",
+      "kpi": {
+        "liveBirds": "Live Bird Count",
+        "henDay": "Hen-Day Production",
+        "eggsMtd": "Eggs Collected MTD",
+        "eggRevenueMtd": "Egg Revenue MTD",
+        "feedCostMtd": "Feed Cost MTD",
+        "mortalityMtd": "Mortality Rate MTD",
+        "netMargin": "Net Margin",
+        "pendingApprovals": "Pending Approvals"
+      },
+      "revenue": {
+        "title": "Revenue — last 12 months",
+        "meta": "₹ lakh · demo series"
+      },
+      "farmComparison": {
+        "title": "Farm comparison",
+        "meta": "Hen-day production · demo data"
+      },
+      "eggRecon": {
+        "title": "Egg reconciliation — last 6 months",
+        "meta": "Collected vs sold vs rejected · demo series"
+      },
+      "feedCost": {
+        "title": "Feed cost",
+        "meta": "₹ lakh · 6 months · demo series"
+      },
+      "eggRevenue": {
+        "title": "Egg revenue",
+        "meta": "₹ lakh · 6 months · demo series"
+      },
+      "approvals": {
+        "title": "Approvals & alerts",
+        "meta": "Worker entries awaiting review · {{note}}"
+      },
+      "arAp": {
+        "title": "Receivables & payables",
+        "meta": "Demo figures",
+        "receivables": "Receivables outstanding",
+        "payables": "Payables outstanding",
+        "collectedWithinTerms": "collected within terms",
+        "settledThisCycle": "settled this cycle",
+        "progressAria": "{{label}}: {{pct}}% {{caption}}"
+      }
+    },
+    "manager": {
+      "title": "My farms",
+      "metricsAria": "Key metrics for assigned farms",
+      "kpi": {
+        "liveBirds": "Live Birds (assigned)",
+        "henDay": "Hen-Day Production",
+        "pendingApprovals": "Pending Approvals",
+        "feedCostMtd": "Feed Cost MTD"
+      },
+      "avgOfAssigned": "Average of assigned farms",
+      "approvals": {
+        "title": "Approvals",
+        "meta": "Worker entries awaiting review · {{note}}"
+      },
+      "farmComparison": {
+        "title": "Farm comparison",
+        "meta": "Hen-day production · your farms · demo data",
+        "empty": "No farms are assigned to you yet."
+      }
+    },
+    "supervisor": {
+      "title": "Shed overview",
+      "metricsAria": "Key metrics for your shed",
+      "kpi": {
+        "pendingReview": "Pending my review",
+        "eggsToday": "Today's egg collection",
+        "mortalityToday": "Mortality today"
+      },
+      "approvedPending": "{{approved}} approved · {{pending}} pending",
+      "toReview": {
+        "title": "Entries to review",
+        "meta": "Approve or reject worker submissions · {{note}}"
+      },
+      "today": {
+        "title": "Today at your shed",
+        "meta": "Collection and mortality · feed entries are not in the demo store yet",
+        "empty": "Nothing has been recorded at {{shed}} today."
+      }
+    }
+  },
+  "worker": {
+    "entry": {
+      "greeting": "Hello, {{name}}",
+      "demoMode": "Demo mode: entries are kept in this browser session only and are not saved to the server.",
+      "actions": {
+        "eggCollection": {
+          "title": "Record egg collection",
+          "hint": "Count eggs collected from your shed"
+        },
+        "mortality": {
+          "title": "Record mortality",
+          "hint": "Report birds found dead"
+        }
+      },
+      "submittedAwaitingApproval": "Submitted — awaiting supervisor approval",
+      "recordAnother": "Record another",
+      "done": "Done",
+      "cancelTitle": "Cancel and go back",
+      "farm": "Farm",
+      "shed": "Shed",
+      "batch": "Batch",
+      "quantity": {
+        "eggCollection": "Eggs collected",
+        "mortality": "Birds found dead"
+      },
+      "quantityError": "Enter a whole number from 1 to {{max}}.",
+      "note": "Note",
+      "submit": "Submit for approval",
+      "myEntries": "My recent entries",
+      "noEntries": "You have not submitted anything yet.",
+      "whyRejected": "Why it was rejected",
+      "noReason": "No reason was given.",
+      "resubmit": "Fix and resubmit"
+    }
+  },
+  "farms": {
+    "subtitle": "Your farms and the sheds, godowns and other facilities in them.",
+    "loadError": "Farms could not be loaded",
+    "empty": "No farms yet.",
+    "noFacilities": "No facilities in this farm yet.",
+    "facilitiesHeading": "Facilities",
+    "facilityType": {
+      "layerShed": "Layer shed",
+      "brooderShed": "Brooder shed",
+      "rearingShed": "Rearing shed",
+      "hatchery": "Hatchery",
+      "godown": "Godown",
+      "other": "Other"
+    },
+    "addFarm": {
+      "title": "Add farm",
+      "name": "Farm name",
+      "legalEntityIdOptional": "Legal entity id (optional)",
+      "submit": "Add farm",
+      "submitting": "Adding…",
+      "success": "Farm “{{name}}” added."
+    },
+    "addFacility": {
+      "title": "Add facility",
+      "type": "Type",
+      "name": "Facility name",
+      "submit": "Add facility",
+      "submitting": "Adding…",
+      "success": "Facility “{{name}}” added."
+    },
+    "required": "{{field}} is required."
+  },
+  "batches": {
+    "subtitle": "Birds placed in your sheds, and their movements between facilities.",
+    "loadError": "Batches could not be loaded",
+    "empty": "No batches yet.",
+    "status": {
+      "active": "Active",
+      "closed": "Closed"
+    },
+    "totalLive": "Total live birds",
+    "byFacility": "Live birds by facility",
+    "noBirds": "No live birds.",
+    "source": {
+      "externalSupplier": "External supplier",
+      "ownRearing": "Own rearing"
+    },
+    "create": {
+      "title": "Add batch",
+      "code": "Batch code",
+      "source": "Source",
+      "facility": "Facility",
+      "facilityPlaceholder": "Select a facility",
+      "quantity": "Initial quantity (birds)",
+      "submit": "Create batch",
+      "submitting": "Creating…",
+      "success": "Batch “{{code}}” created.",
+      "noFacilities": "There are no facilities to place birds in yet."
+    },
+    "transfer": {
+      "open": "Request transfer",
+      "title": "Request transfer",
+      "from": "From facility",
+      "to": "To facility",
+      "toPlaceholder": "Select a facility",
+      "quantity": "Birds to move",
+      "submit": "Request transfer",
+      "submitting": "Requesting…",
+      "success": "Transfer requested. It moves birds once the receiving side confirms.",
+      "noSource": "No facility holds live birds of this batch, so there is nothing to transfer.",
+      "noDestination": "There is no other facility you can send birds to.",
+      "available": "{{n}} live"
+    },
+    "pending": {
+      "title": "Transfers waiting for you",
+      "meta": "Confirm receipt when the birds arrive at your shed",
+      "loadError": "Pending transfers could not be loaded",
+      "empty": "No transfers are waiting for you.",
+      "summary": "{{quantity}} from <from/> to <to/>",
+      "requestedBy": "Requested by {{name}} · {{when}}",
+      "receive": "Receive",
+      "receiving": "Receiving…",
+      "received": "Transfer received."
+    },
+    "close": {
+      "open": "Close batch",
+      "confirm": "Close batch “{{code}}”? This cannot be undone.",
+      "confirmYes": "Yes, close batch",
+      "closing": "Closing…",
+      "success": "Batch “{{code}}” closed."
+    },
+    "required": "{{field}} is required.",
+    "invalidQuantity": "Enter a whole number of birds greater than zero."
+  }
+}

@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { useAuth } from './lib/auth';
+import { BatchesPage } from './pages/BatchesPage';
+import { FarmsPage } from './pages/FarmsPage';
 import { HomeDashboard } from './pages/HomeDashboard';
 import { Login } from './pages/Login';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { WorkerShortcutPage } from './pages/WorkerShortcutPage';
 
-const PLACEHOLDER_PATHS = ['/farms', '/batches', '/feed', '/accounting', '/reports', '/settings'];
+const PLACEHOLDER_PATHS = ['/feed', '/accounting', '/reports', '/settings'];
 
 function ShellLayout() {
   return (
@@ -18,10 +21,11 @@ function ShellLayout() {
 }
 
 function RequireAuth() {
+  const { t } = useTranslation();
   const { state } = useAuth();
   if (state.status === 'loading') {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-[13px] text-ink-muted">Loading…</div>
+      <div className="flex min-h-dvh items-center justify-center text-[13px] text-ink-muted">{t('common.loading')}</div>
     );
   }
   if (state.status === 'unauthenticated') return <Navigate to="/login" replace />;
@@ -48,6 +52,8 @@ export default function App() {
         />
         <Route element={<RequireAuth />}>
           <Route index element={<HomeDashboard />} />
+          <Route path="/farms" element={<FarmsPage />} />
+          <Route path="/batches" element={<BatchesPage />} />
           <Route path="/eggs" element={<WorkerShortcutPage action="egg_collection" path="/eggs" />} />
           <Route path="/health" element={<WorkerShortcutPage action="mortality" path="/health" />} />
           {PLACEHOLDER_PATHS.map((path) => (

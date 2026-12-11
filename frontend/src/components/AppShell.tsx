@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { Avatar } from './Avatar';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { Truncate } from './Truncate';
 import { BellIcon, ChevronDownIcon, MenuIcon } from './icons';
 import { useAuth } from '../lib/auth';
@@ -11,10 +13,11 @@ import { navForRoles, roleLabel, ROLE_AVATAR, type Role } from '../lib/roles';
 const TENANT_NAME = 'Sundar Poultry Group';
 
 function BrandMark() {
+  const { t } = useTranslation();
   return (
     <div
       role="img"
-      aria-label={`${TENANT_NAME} logo`}
+      aria-label={t('shell.brandLogo', { name: TENANT_NAME })}
       title={TENANT_NAME}
       className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-mint-from to-mint-to"
     >
@@ -27,6 +30,7 @@ function BrandMark() {
 }
 
 function EntitySwitcher({ tenantName }: { tenantName: string }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -35,7 +39,7 @@ function EntitySwitcher({ tenantName }: { tenantName: string }) {
     >
       <span>
         <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
-          Legal entity
+          {t('shell.legalEntity')}
         </span>
         <Truncate text={tenantName} className="font-semibold" />
       </span>
@@ -45,6 +49,7 @@ function EntitySwitcher({ tenantName }: { tenantName: string }) {
 }
 
 function NavList({ roles, onNavigate }: { roles: string[]; onNavigate?: () => void }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const items = navForRoles(roles);
 
@@ -52,12 +57,13 @@ function NavList({ roles, onNavigate }: { roles: string[]; onNavigate?: () => vo
     <nav className="flex flex-1 flex-col gap-0.5">
       {items.map((item) => {
         const active = location.pathname === item.path;
+        const label = t(item.labelKey);
         return (
           <Link
             key={item.path}
             to={item.path}
             onClick={onNavigate}
-            title={item.label}
+            title={label}
             className={
               'flex items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13.3px] font-medium ' +
               (active
@@ -66,7 +72,7 @@ function NavList({ roles, onNavigate }: { roles: string[]; onNavigate?: () => vo
             }
           >
             <item.icon className={'size-[17px] shrink-0 ' + (active ? 'opacity-100' : 'opacity-75')} />
-            <Truncate text={item.label} max={22} />
+            <Truncate text={label} max={22} />
           </Link>
         );
       })}
@@ -75,6 +81,7 @@ function NavList({ roles, onNavigate }: { roles: string[]; onNavigate?: () => vo
 }
 
 function UserChip({ displayName, roles }: { displayName: string; roles: string[] }) {
+  const { t } = useTranslation();
   const { logout } = useAuth();
   const avatar = ROLE_AVATAR[(roles[0] as Role) ?? 'worker'] ?? ROLE_AVATAR.worker;
   return (
@@ -82,21 +89,22 @@ function UserChip({ displayName, roles }: { displayName: string; roles: string[]
       <Avatar label={displayName} from={avatar.from} to={avatar.to} />
       <div className="min-w-0 flex-1">
         <Truncate text={displayName} className="block text-[12.5px] font-semibold" />
-        <Truncate text={roleLabel(roles)} max={22} className="block text-[10.5px] text-ink-muted" />
+        <Truncate text={roleLabel(roles, t)} max={22} className="block text-[10.5px] text-ink-muted" />
       </div>
       <button
         type="button"
-        title="Log out"
+        title={t('shell.logOut')}
         onClick={() => void logout()}
         className="shrink-0 rounded-[8px] border border-border bg-white px-2 py-1.5 text-[11px] font-semibold text-ink-2"
       >
-        Log out
+        {t('shell.logOut')}
       </button>
     </div>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { state } = useAuth();
   const { entries } = useDemoStore();
@@ -113,11 +121,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <BrandMark />
           <div className="min-w-0">
             <Truncate text={TENANT_NAME} max={20} className="block text-[14.5px] font-bold" />
-            <span className="text-[11px] text-ink-muted">Farm Operations Platform</span>
+            <span className="text-[11px] text-ink-muted">{t('app.name')}</span>
           </div>
         </div>
         <EntitySwitcher tenantName={tenantName} />
         <NavList roles={roles} />
+        <LanguageSwitcher />
         <UserChip displayName={displayName} roles={roles} />
       </aside>
 
@@ -125,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            title="Open navigation menu"
+            title={t('shell.openMenu')}
             onClick={() => setDrawerOpen(true)}
             className="flex size-9 items-center justify-center rounded-[10px] border border-border bg-white"
           >
@@ -136,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <button
           type="button"
-          title={showBadge ? `${pendingCount} pending approvals` : 'Notifications'}
+          title={showBadge ? t('shell.pendingApprovals', { count: pendingCount }) : t('shell.notifications')}
           className="relative flex size-9 items-center justify-center rounded-[10px] border border-border bg-white"
         >
           <BellIcon className="size-[17px]" />
@@ -158,6 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <EntitySwitcher tenantName={tenantName} />
             <NavList roles={roles} onNavigate={() => setDrawerOpen(false)} />
+            <LanguageSwitcher />
             <UserChip displayName={displayName} roles={roles} />
           </div>
         </div>

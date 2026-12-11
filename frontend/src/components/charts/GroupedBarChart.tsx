@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useChartTooltip } from '../../lib/chartTooltip';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 const PAD = { t: 10, r: 10, b: 24, l: 30 };
 
 export function GroupedBarChart({ labels, seriesNames, series, colors, width = 400, height = 190 }: Props) {
+  const { t } = useTranslation();
   const tooltip = useChartTooltip();
   const [tableView, setTableView] = useState(false);
   const plotW = width - PAD.l - PAD.r;
@@ -34,7 +36,7 @@ export function GroupedBarChart({ labels, seriesNames, series, colors, width = 4
           ))}
         </div>
         <button type="button" onClick={() => setTableView((v) => !v)} className="text-[11.8px] font-bold text-accent">
-          {tableView ? 'Chart view' : 'Table view'}
+          {tableView ? t('charts.chartView') : t('charts.tableView')}
         </button>
       </div>
 
@@ -43,7 +45,7 @@ export function GroupedBarChart({ labels, seriesNames, series, colors, width = 4
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr>
-                <th className="py-1.5 pr-2 text-left text-[11px] font-semibold text-chart-muted">Month</th>
+                <th className="py-1.5 pr-2 text-left text-[11px] font-semibold text-chart-muted">{t('charts.month')}</th>
                 {seriesNames.map((name) => (
                   <th key={name} className="border-b border-chart-grid py-1.5 pl-2 text-right text-[11px] font-semibold text-chart-muted">
                     {name}
