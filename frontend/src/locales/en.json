@@ -325,5 +325,181 @@
     },
     "required": "{{field}} is required.",
     "invalidQuantity": "Enter a whole number of birds greater than zero."
+  },
+  "eggs": {
+    "subtitle": "Egg collection, grading, transfers, stock, and sales.",
+    "loadError": "Egg data could not be loaded",
+    "empty": "No egg collection sessions yet.",
+    "grades": "Egg grades",
+    "stock": {
+      "title": "Egg stock",
+      "empty": "No egg stock.",
+      "grade": "Grade",
+      "facility": "Facility",
+      "quantity": "Quantity"
+    },
+    "collect": {
+      "title": "Record egg collection",
+      "facility": "Facility",
+      "facilityPlaceholder": "Select a facility",
+      "batch": "Batch",
+      "batchPlaceholder": "Select a batch",
+      "grade": "Grade",
+      "quantity": "Eggs collected",
+      "weight": "Weight (grams)",
+      "rejected": "Rejected / damaged",
+      "rejectedQuantity": "Rejected eggs",
+      "rejectedReason": "Reason",
+      "addLine": "Add grade",
+      "addRejection": "Add rejection",
+      "notes": "Notes",
+      "submit": "Submit collection",
+      "submitting": "Submitting…",
+      "success": "Collection recorded.",
+      "noGrades": "No egg grades configured yet.",
+      "noBatches": "No active batches at this facility."
+    },
+    "transfer": {
+      "title": "Egg transfers",
+      "request": "Request transfer",
+      "from": "From facility",
+      "to": "To facility",
+      "toPlaceholder": "Select destination",
+      "grade": "Grade",
+      "quantity": "Eggs to transfer",
+      "submit": "Request transfer",
+      "submitting": "Requesting…",
+      "success": "Egg transfer requested.",
+      "insufficient": "Insufficient stock"
+    },
+    "pending": {
+      "title": "Pending egg transfers",
+      "empty": "No egg transfers are waiting.",
+      "summary": "{{quantity}} {{grade}} from <from/> to <to/>",
+      "requestedBy": "Requested by {{name}} · {{when}}",
+      "receive": "Receive",
+      "receiving": "Receiving…",
+      "received": "Egg transfer received."
+    },
+    "sales": {
+      "title": "Egg sales",
+      "empty": "No egg sales yet.",
+      "sell": "Record sale",
+      "facility": "Facility",
+      "customer": "Customer name",
+      "grade": "Grade",
+      "quantity": "Eggs sold",
+      "unitPrice": "Price per egg (₹)",
+      "notes": "Notes",
+      "submit": "Record sale",
+      "submitting": "Recording…",
+      "success": "Sale recorded.",
+      "total": "Total"
+    },
+    "collections": {
+      "title": "Recent collections",
+      "empty": "No collections recorded.",
+      "session": "Collection at {{facility}}",
+      "by": "by {{name}}",
+      "lines": "Grades collected",
+      "rejections": "Rejections"
+    },
+    "required": "{{field}} is required.",
+    "invalidQuantity": "Enter a whole number of eggs greater than zero."
+  },
+  "health": {
+    "subtitle": "Mortality records, vaccination, and health events.",
+    "loadError": "Health data could not be loaded",
+    "mortality": {
+      "title": "Mortality records",
+      "empty": "No mortality records.",
+      "birds": "birds",
+      "submit": "Report mortality",
+      "facility": "Facility",
+      "selectFacility": "Select a facility",
+      "batch": "Batch",
+      "selectBatch": "Select a batch",
+      "quantity": "Birds found dead",
+      "cause": "Cause",
+      "submitBtn": "Submit for approval",
+      "submitting": "Submitting…",
+      "success": "Mortality record submitted for approval.",
+      "invalidQuantity": "Enter a valid number of birds.",
+      "submittedBy": "Submitted by {{name}}",
+      "reviewedBy": "Reviewed by {{name}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectReason": "Reason for rejection",
+      "confirmReject": "Confirm",
+      "reviewed": "Review recorded."
+    }
+  },
+  "feed": {
+    "subtitle": "Feed purchases, issues, consumption, and inventory.",
+    "loadError": "Feed data could not be loaded",
+    "required": "All fields are required.",
+    "receive": {
+      "title": "Receive goods",
+      "supplier": "Supplier",
+      "selectSupplier": "Select a supplier",
+      "facility": "Receiving facility",
+      "selectFacility": "Select a facility",
+      "item": "Item",
+      "quantity": "Quantity",
+      "unitCost": "Unit cost (₹)",
+      "expiry": "Expiry date",
+      "submit": "Record receipt",
+      "submitting": "Recording…",
+      "success": "Goods receipt recorded."
+    },
+    "issue": {
+      "title": "Issue feed",
+      "from": "From facility",
+      "to": "To facility",
+      "item": "Feed item",
+      "quantity": "Quantity",
+      "submit": "Issue feed",
+      "submitting": "Issuing…",
+      "success": "Feed issued."
+    }
+  },
+  "accounting": {
+    "subtitle": "Chart of accounts, journal entries, and financial reports.",
+    "tabs": {
+      "coa": "Chart of Accounts",
+      "journals": "Journal Entries",
+      "trial": "Trial Balance"
+    },
+    "coa": {
+      "title": "Chart of Accounts",
+      "empty": "No accounts configured yet.",
+      "code": "Code",
+      "name": "Account",
+      "type": "Type"
+    },
+    "journals": {
+      "title": "Journal Entries",
+      "empty": "No journal entries yet."
+    },
+    "trial": {
+      "title": "Trial Balance",
+      "empty": "No posted transactions yet.",
+      "debit": "Debit",
+      "credit": "Credit"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Operational and financial reports across your farm.",
+    "kpi": {
+      "eggStock": "Egg Stock",
+      "collected": "Total Collected",
+      "sold": "Total Sold",
+      "mortality": "Approved Mortality"
+    },
+    "stockBreakdown": "Egg stock by grade and facility",
+    "grade": "Grade",
+    "facility": "Facility",
+    "quantity": "Quantity"
   }
 }

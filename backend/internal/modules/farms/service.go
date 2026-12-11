@@ -59,6 +59,24 @@ func authorize(ctx context.Context, perm string) (*auth.Principal, error) {
 	return p, nil
 }
 
+// authorizeAny accepts the caller if they hold ANY of perms -- for read
+// endpoints that back a form another module's permission already lets this
+// caller submit (e.g. mortality.record/eggs.collect/feed.issue all need the
+// facility list to populate their own facility-scoped dropdown). This only
+// widens who may ask, never what they see.
+func authorizeAny(ctx context.Context, perms ...string) (*auth.Principal, error) {
+	p, ok := auth.PrincipalFrom(ctx)
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	for _, perm := range perms {
+		if p.Has(perm) {
+			return p, nil
+		}
+	}
+	return nil, connect.NewError(connect.CodePermissionDenied, errors.New("permission denied"))
+}
+
 // fail passes through errors already shaped for the client and converts
 // everything else to an opaque Internal error (details go to the log only).
 func (s *Service) fail(ctx context.Context, p *auth.Principal, op string, err error) error {
@@ -183,7 +201,13 @@ func (s *Service) CreateFarm(ctx context.Context, req *connect.Request[farmv1.Cr
 }
 
 func (s *Service) ListFacilities(ctx context.Context, req *connect.Request[farmv1.ListFacilitiesRequest]) (*connect.Response[farmv1.ListFacilitiesResponse], error) {
-	p, err := authorize(ctx, PermFacilitiesView)
+	// Any permission that backs a facility-scoped submission form also needs
+	// this list to populate its own facility dropdown.
+	p, err := authorizeAny(ctx, PermFacilitiesView,
+		"eggs.collect", "eggs.transfer", "eggs.sell",
+		"mortality.record", "mortality.approve",
+		"feed.consume", "feed.issue", "feed.receive",
+		"vaccination.record")
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,142 @@
+syntax = "proto3";
+package farm.v1;
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+// Accounting service: chart of accounts, journal entries, trial balance.
+
+message Account {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string account_type = 4;
+  string parent_id = 5;
+  bool is_active = 6;
+}
+
+message ListAccountsRequest { string legal_entity_id = 1; }
+message ListAccountsResponse { repeated Account accounts = 1; }
+
+message CreateAccountRequest {
+  string legal_entity_id = 1;
+  string code = 2;
+  string name = 3;
+  string account_type = 4;
+  string parent_id = 5;
+}
+message CreateAccountResponse { Account account = 1; }
+
+message JournalLine {
+  string account_id = 1;
+  string account_name = 2;
+  string description = 3;
+  string debit = 4;
+  string credit = 5;
+}
+
+message JournalEntry {
+  string id = 1;
+  string legal_entity_id = 2;
+  string period_id = 3;
+  string entry_date = 4;
+  string description = 5;
+  string status = 6;
+  string source_type = 7;
+  string source_id = 8;
+  string posted_by_name = 9;
+  string posted_at = 10;
+  string created_by_name = 11;
+  string created_at = 12;
+  repeated JournalLine lines = 13;
+}
+
+message CreateJournalEntryRequest {
+  string legal_entity_id = 1;
+  string period_id = 2;
+  string entry_date = 3;
+  string description = 4;
+  repeated JournalLine lines = 5;
+  string idempotency_key = 6;
+}
+message CreateJournalEntryResponse { string id = 1; }
+
+message PostJournalEntryRequest { string id = 1; }
+message PostJournalEntryResponse {}
+
+message ListJournalEntriesRequest {
+  string legal_entity_id = 1;
+  string period_id = 2;
+  string status = 3;
+}
+message ListJournalEntriesResponse { repeated JournalEntry entries = 1; }
+
+message TrialBalanceRow {
+  string account_id = 1;
+  string account_code = 2;
+  string account_name = 3;
+  string account_type = 4;
+  string debit = 5;
+  string credit = 6;
+}
+
+message GetTrialBalanceRequest {
+  string legal_entity_id = 1;
+  string period_id = 2;
+}
+message GetTrialBalanceResponse {
+  repeated TrialBalanceRow rows = 1;
+  string total_debit = 2;
+  string total_credit = 3;
+}
+
+message FiscalYear {
+  string id = 1;
+  string legal_entity_id = 2;
+  string name = 3;
+  string start_date = 4;
+  string end_date = 5;
+  bool is_closed = 6;
+}
+
+message AccountingPeriod {
+  string id = 1;
+  string fiscal_year_id = 2;
+  string name = 3;
+  string start_date = 4;
+  string end_date = 5;
+  bool is_closed = 6;
+}
+
+message ListFiscalYearsRequest { string legal_entity_id = 1; }
+message ListFiscalYearsResponse { repeated FiscalYear years = 1; }
+
+message ListAccountingPeriodsRequest { string fiscal_year_id = 1; }
+message ListAccountingPeriodsResponse { repeated AccountingPeriod periods = 1; }
+
+message CreateFiscalYearRequest {
+  string legal_entity_id = 1;
+  string name = 2;
+  string start_date = 3;
+  string end_date = 4;
+}
+message CreateFiscalYearResponse { FiscalYear year = 1; }
+
+message CreateAccountingPeriodRequest {
+  string fiscal_year_id = 1;
+  string name = 2;
+  string start_date = 3;
+  string end_date = 4;
+}
+message CreateAccountingPeriodResponse { AccountingPeriod period = 1; }
+
+service AccountingService {
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+  rpc CreateJournalEntry(CreateJournalEntryRequest) returns (CreateJournalEntryResponse);
+  rpc PostJournalEntry(PostJournalEntryRequest) returns (PostJournalEntryResponse);
+  rpc ListJournalEntries(ListJournalEntriesRequest) returns (ListJournalEntriesResponse);
+  rpc GetTrialBalance(GetTrialBalanceRequest) returns (GetTrialBalanceResponse);
+  rpc ListFiscalYears(ListFiscalYearsRequest) returns (ListFiscalYearsResponse);
+  rpc ListAccountingPeriods(ListAccountingPeriodsRequest) returns (ListAccountingPeriodsResponse);
+  rpc CreateFiscalYear(CreateFiscalYearRequest) returns (CreateFiscalYearResponse);
+  rpc CreateAccountingPeriod(CreateAccountingPeriodRequest) returns (CreateAccountingPeriodResponse);
+}

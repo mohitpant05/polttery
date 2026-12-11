@@ -255,3 +255,283 @@ export async function listPendingTransfers(): Promise<PendingTransfer[]> {
   const res = await unaryCall<object, { transfers?: PendingTransfer[] }>(BATCHES, 'ListPendingTransfers', {});
   return res.transfers ?? [];
 }
+
+// ---------------------------------------------------------------------------
+// Eggs (EggsService) — Phase 3
+// ---------------------------------------------------------------------------
+
+const EGGS = 'farm.v1.EggsService';
+
+export type EggGrade = {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+type EggGradeWire = {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder?: number;
+  isActive?: boolean;
+};
+
+function normaliseGrade(g: EggGradeWire): EggGrade {
+  return { ...g, sortOrder: g.sortOrder ?? 0, isActive: g.isActive ?? true };
+}
+
+export async function listEggGrades(): Promise<EggGrade[]> {
+  const res = await unaryCall<object, { grades?: EggGradeWire[] }>(EGGS, 'ListEggGrades', {});
+  return (res.grades ?? []).map(normaliseGrade);
+}
+
+export type CollectEggsLine = { gradeId: string; quantity: string; weightGrams?: string };
+export type CollectEggsRejection = { quantity: string; reason: string };
+
+export async function collectEggs(
+  facilityId: string,
+  batchId: string,
+  lines: CollectEggsLine[],
+  rejections: CollectEggsRejection[],
+  notes: string,
+  idempotencyKey: string,
+): Promise<string> {
+  const res = await unaryCall<object, { sessionId: string }>(EGGS, 'CollectEggs', {
+    facilityId,
+    batchId,
+    lines,
+    rejections: rejections.length > 0 ? rejections : undefined,
+    notes: notes || undefined,
+    idempotencyKey: idempotencyKey || undefined,
+  });
+  return res.sessionId;
+}
+
+export type EggCollectionLine = { gradeId: string; gradeName: string; quantity: string; weightGrams: string };
+export type EggRejection = { quantity: string; reason: string };
+
+export type EggCollectionSession = {
+  id: string;
+  facilityId: string;
+  facilityName: string;
+  batchId: string;
+  batchCode: string;
+  collectedAt: string;
+  collectedByName: string;
+  lines: EggCollectionLine[];
+  rejections: EggRejection[];
+  notes: string;
+};
+
+type EggCollectionSessionWire = Omit<EggCollectionSession, 'lines' | 'rejections'> & {
+  lines?: EggCollectionLine[];
+  rejections?: EggRejection[];
+};
+
+export async function listEggCollections(facilityId?: string, batchId?: string): Promise<EggCollectionSession[]> {
+  const req: Record<string, string> = {};
+  if (facilityId) req.facilityId = facilityId;
+  if (batchId) req.batchId = batchId;
+  const res = await unaryCall<object, { sessions?: EggCollectionSessionWire[] }>(EGGS, 'ListEggCollections', req);
+  return (res.sessions ?? []).map((s) => ({ ...s, lines: s.lines ?? [], rejections: s.rejections ?? [] }));
+}
+
+export type EggStockEntry = {
+  gradeId: string;
+  gradeName: string;
+  facilityId: string;
+  facilityName: string;
+  quantity: string;
+};
+
+type EggStockEntryWire = Omit<EggStockEntry, 'quantity'> & { quantity?: string };
+
+export async function getEggStock(facilityId?: string): Promise<EggStockEntry[]> {
+  const req: Record<string, string> = {};
+  if (facilityId) req.facilityId = facilityId;
+  const res = await unaryCall<object, { entries?: EggStockEntryWire[] }>(EGGS, 'GetEggStock', req);
+  return (res.entries ?? []).map((e) => ({ ...e, quantity: e.quantity ?? '0' }));
+}
+
+export async function requestEggTransfer(
+  fromFacilityId: string,
+  toFacilityId: string,
+  gradeId: string,
+  quantity: string,
+  idempotencyKey?: string,
+): Promise<string> {
+  const res = await unaryCall<object, { transferId: string }>(EGGS, 'RequestEggTransfer', {
+    fromFacilityId,
+    toFacilityId,
+    gradeId,
+    quantity,
+    idempotencyKey: idempotencyKey || undefined,
+  });
+  return res.transferId;
+}
+
+export async function receiveEggTransfer(transferId: string): Promise<void> {
+  await unaryCall(EGGS, 'ReceiveEggTransfer', { transferId });
+}
+
+export type PendingEggTransfer = {
+  id: string;
+  fromFacilityId: string;
+  fromFacilityName: string;
+  toFacilityId: string;
+  toFacilityName: string;
+  gradeId: string;
+  gradeName: string;
+  quantity: string;
+  requestedByName: string;
+  requestedAt: string;
+};
+
+export async function listPendingEggTransfers(): Promise<PendingEggTransfer[]> {
+  const res = await unaryCall<object, { transfers?: PendingEggTransfer[] }>(EGGS, 'ListPendingEggTransfers', {});
+  return res.transfers ?? [];
+}
+
+export type SellEggsLine = { gradeId: string; quantity: string; unitPrice: string };
+
+export async function sellEggs(
+  facilityId: string,
+  lines: SellEggsLine[],
+  customerName: string,
+  notes: string,
+  idempotencyKey?: string,
+): Promise<string> {
+  const res = await unaryCall<object, { saleId: string }>(EGGS, 'SellEggs', {
+    facilityId,
+    lines,
+    customerName: customerName || undefined,
+    notes: notes || undefined,
+    idempotencyKey: idempotencyKey || undefined,
+  });
+  return res.saleId;
+}
+
+export type EggSaleLine = { gradeId: string; gradeName: string; quantity: string; unitPrice: string };
+
+export type EggSale = {
+  id: string;
+  facilityId: string;
+  facilityName: string;
+  soldAt: string;
+  soldByName: string;
+  customerName: string;
+  lines: EggSaleLine[];
+  notes: string;
+};
+
+type EggSaleWire = Omit<EggSale, 'lines'> & { lines?: EggSaleLine[] };
+
+export async function listEggSales(facilityId?: string): Promise<EggSale[]> {
+  const req: Record<string, string> = {};
+  if (facilityId) req.facilityId = facilityId;
+  const res = await unaryCall<object, { sales?: EggSaleWire[] }>(EGGS, 'ListEggSales', req);
+  return (res.sales ?? []).map((s) => ({ ...s, lines: s.lines ?? [] }));
+}
+
+// ---------------------------------------------------------------------------
+// Feed & Health (FeedHealthService) — Phase 4
+// ---------------------------------------------------------------------------
+
+const FEED_HEALTH = 'farm.v1.FeedHealthService';
+
+export type MortalityRecord = {
+  id: string;
+  batchId: string;
+  batchCode: string;
+  facilityId: string;
+  facilityName: string;
+  quantity: string;
+  cause: string;
+  recordedDate: string;
+  submittedByName: string;
+  submittedAt: string;
+  status: 'submitted' | 'approved' | 'rejected';
+  reviewedByName: string;
+  reviewedAt: string;
+  reviewReason: string;
+};
+
+type MortalityWire = Partial<MortalityRecord> & { id: string; status: string };
+
+function normaliseMortality(m: MortalityWire): MortalityRecord {
+  return {
+    id: m.id, batchId: m.batchId ?? '', batchCode: m.batchCode ?? '',
+    facilityId: m.facilityId ?? '', facilityName: m.facilityName ?? '',
+    quantity: String(m.quantity ?? '0'), cause: m.cause ?? '',
+    recordedDate: m.recordedDate ?? '', submittedByName: m.submittedByName ?? '',
+    submittedAt: m.submittedAt ?? '', status: m.status as MortalityRecord['status'],
+    reviewedByName: m.reviewedByName ?? '', reviewedAt: m.reviewedAt ?? '',
+    reviewReason: m.reviewReason ?? '',
+  };
+}
+
+export async function submitMortality(batchId: string, facilityId: string, quantity: string, cause: string): Promise<string> {
+  const res = await unaryCall<object, { id: string }>(FEED_HEALTH, 'SubmitMortality', { batchId, facilityId, quantity, cause: cause || undefined });
+  return res.id;
+}
+
+export async function approveMortality(id: string): Promise<void> {
+  await unaryCall(FEED_HEALTH, 'ApproveMortality', { id });
+}
+
+export async function rejectMortality(id: string, reason: string): Promise<void> {
+  await unaryCall(FEED_HEALTH, 'RejectMortality', { id, reason: reason || undefined });
+}
+
+export async function listMortality(facilityId?: string, batchId?: string, status?: string): Promise<MortalityRecord[]> {
+  const req: Record<string, string> = {};
+  if (facilityId) req.facilityId = facilityId;
+  if (batchId) req.batchId = batchId;
+  if (status) req.status = status;
+  const res = await unaryCall<object, { records?: MortalityWire[] }>(FEED_HEALTH, 'ListMortality', req);
+  return (res.records ?? []).map(normaliseMortality);
+}
+
+export type SupplierInfo = { id: string; code: string; name: string; isActive: boolean };
+
+export async function listSuppliers(): Promise<SupplierInfo[]> {
+  const res = await unaryCall<object, { suppliers?: SupplierInfo[] }>(FEED_HEALTH, 'ListSuppliers', {});
+  return res.suppliers ?? [];
+}
+
+export async function createSupplier(code: string, name: string, contact?: string, address?: string): Promise<SupplierInfo> {
+  const res = await unaryCall<object, { supplier: SupplierInfo }>(FEED_HEALTH, 'CreateSupplier', { code, name, contact, address });
+  return res.supplier;
+}
+
+export type InventoryItemInfo = { id: string; code: string; name: string; categoryName: string; isActive: boolean };
+
+export async function listInventoryItems(categoryCode?: string): Promise<InventoryItemInfo[]> {
+  const req: Record<string, string> = {};
+  if (categoryCode) req.categoryCode = categoryCode;
+  const res = await unaryCall<object, { items?: InventoryItemInfo[] }>(FEED_HEALTH, 'ListInventoryItems', req);
+  return res.items ?? [];
+}
+
+export async function issueFeed(fromFacilityId: string, toFacilityId: string, batchId: string, itemId: string, quantity: string, notes?: string): Promise<string> {
+  const res = await unaryCall<object, { id: string }>(FEED_HEALTH, 'IssueFeed', {
+    fromFacilityId, toFacilityId, batchId: batchId || undefined, itemId, quantity, notes: notes || undefined, idempotencyKey: crypto.randomUUID(),
+  });
+  return res.id;
+}
+
+export async function recordFeedConsumption(facilityId: string, batchId: string, itemId: string, quantity: string, notes?: string): Promise<string> {
+  const res = await unaryCall<object, { id: string }>(FEED_HEALTH, 'RecordFeedConsumption', {
+    facilityId, batchId: batchId || undefined, itemId, quantity, notes: notes || undefined, idempotencyKey: crypto.randomUUID(),
+  });
+  return res.id;
+}
+
+export async function receiveGoods(supplierId: string, facilityId: string, lines: { itemId: string; quantity: string; unitCost: string; expiryDate?: string }[], notes?: string): Promise<string> {
+  const res = await unaryCall<object, { receiptId: string }>(FEED_HEALTH, 'ReceiveGoods', {
+    supplierId, facilityId, lines, notes: notes || undefined,
+  });
+  return res.receiptId;
+}

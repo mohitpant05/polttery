@@ -19,11 +19,13 @@ func TestRLSIsolatesPhase2Tables(t *testing.T) {
 	demo := uuid.MustParse(testapi.DemoTenantID)
 	otherID := uuid.MustParse(other.TenantID)
 
-	// Seeded demo tenant: 2 farms, 2 facilities, 1 batch, 1 placement, 0 transfers.
-	// Other tenant: 1 farm, 2 facilities, 1 batch, 1 placement, 1 transfer.
+	// Seeded demo tenant: 2 farms, 3 facilities (incl. the Phase 3 godown),
+	// 1 batch, 1 placement, 0 transfers.
+	// Other tenant: 1 farm, 3 facilities (incl. SeedOtherTenant's egg-test
+	// godown), 1 batch, 1 placement, 1 transfer.
 	want := map[uuid.UUID]map[string]int{
-		demo:    {"farms": 2, "facilities": 2, "batches": 1, "batch_placements": 1, "batch_transfers": 0},
-		otherID: {"farms": 1, "facilities": 2, "batches": 1, "batch_placements": 1, "batch_transfers": 1},
+		demo:    {"farms": 2, "facilities": 3, "batches": 1, "batch_placements": 1, "batch_transfers": 0},
+		otherID: {"farms": 1, "facilities": 3, "batches": 1, "batch_placements": 1, "batch_transfers": 1},
 	}
 	for tenant, tables := range want {
 		err := database.WithTenant(bg, e.Pool, tenant, func(tx pgx.Tx) error {

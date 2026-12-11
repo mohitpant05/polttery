@@ -1,20 +1,15 @@
 // Bird reconciliation (AGENTS.md §5.3): a batch's live bird count is DERIVED
 // from immutable records and is never a stored or editable value.
 //
-// SCOPE BOUNDARY -- read this before extending: the canonical §5.3 formula
-// also subtracts approved mortality and bird sales/depletion and applies
-// approved corrections. Those records do not exist yet (they arrive with the
-// health and sales phases). They are deliberately NOT represented here: there
-// is no zero-valued "mortality" term, because a hardcoded zero would look like
-// a real, verified input. Until those phases land, the count is
+// The canonical §5.3 formula:
 //
 //	live(facility) = placements at facility
 //	               + received transfers INTO facility
 //	               - received transfers OUT OF facility
+//	               - approved mortality at facility
 //
-// which means, today, a batch's total live count can never decrease (transfers
-// conserve birds). When mortality/depletion are added, add their terms to
-// LiveCountByFacility and its tests; do not special-case them in callers.
+// Mortality records must be APPROVED before they affect live counts.
+// Unapproved/rejected mortality has no effect on reconciliation.
 package batches
 
 import "github.com/google/uuid"
@@ -40,13 +35,20 @@ type Transfer struct {
 	Status         string
 }
 
+// Mortality is an approved mortality record at a facility.
+type Mortality struct {
+	FacilityID uuid.UUID
+	Quantity   int64
+}
+
 // LiveCountByFacility returns, for a batch, the current live bird count at
 // each facility it has any birds in (only facilities with a nonzero count are
 // included). Only `received` transfers move birds between facilities;
 // `requested` transfers have not happened yet and must not affect either
 // side's count; `cancelled` transfers never happened. Any other status is
-// treated as not having happened (fail closed). The result is never nil.
-func LiveCountByFacility(placements []Placement, transfers []Transfer) map[uuid.UUID]int64 {
+// treated as not having happened (fail closed). Only APPROVED mortality
+// subtracts from the count. The result is never nil.
+func LiveCountByFacility(placements []Placement, transfers []Transfer, mortalities []Mortality) map[uuid.UUID]int64 {
 	counts := make(map[uuid.UUID]int64)
 	for _, p := range placements {
 		counts[p.FacilityID] += p.Quantity
@@ -58,6 +60,9 @@ func LiveCountByFacility(placements []Placement, transfers []Transfer) map[uuid.
 		counts[t.FromFacilityID] -= t.Quantity
 		counts[t.ToFacilityID] += t.Quantity
 	}
+	for _, m := range mortalities {
+		counts[m.FacilityID] -= m.Quantity
+	}
 	for id, n := range counts {
 		if n == 0 {
 			delete(counts, id)
@@ -67,9 +72,9 @@ func LiveCountByFacility(placements []Placement, transfers []Transfer) map[uuid.
 }
 
 // TotalLiveCount sums LiveCountByFacility.
-func TotalLiveCount(placements []Placement, transfers []Transfer) int64 {
+func TotalLiveCount(placements []Placement, transfers []Transfer, mortalities []Mortality) int64 {
 	var total int64
-	for _, n := range LiveCountByFacility(placements, transfers) {
+	for _, n := range LiveCountByFacility(placements, transfers, mortalities) {
 		total += n
 	}
 	return total

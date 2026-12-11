@@ -1,0 +1,207 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+// Feed, health, and mortality service. No request carries a tenant identifier.
+
+// --- Mortality ---------------------------------------------------------------
+
+message MortalityRecord {
+  string id = 1;
+  string batch_id = 2;
+  string batch_code = 3;
+  string facility_id = 4;
+  string facility_name = 5;
+  int64 quantity = 6;
+  string cause = 7;
+  string recorded_date = 8;
+  string submitted_by_name = 9;
+  string submitted_at = 10; // RFC3339
+  // submitted | approved | rejected
+  string status = 11;
+  string reviewed_by_name = 12;
+  string reviewed_at = 13;
+  string review_reason = 14;
+}
+
+message SubmitMortalityRequest {
+  string batch_id = 1;
+  string facility_id = 2;
+  int64 quantity = 3;
+  string cause = 4;
+  string recorded_date = 5;
+}
+
+message SubmitMortalityResponse {
+  string id = 1;
+}
+
+message ApproveMortalityRequest {
+  string id = 1;
+}
+
+message ApproveMortalityResponse {}
+
+message RejectMortalityRequest {
+  string id = 1;
+  string reason = 2;
+}
+
+message RejectMortalityResponse {}
+
+message ListMortalityRequest {
+  string facility_id = 1;
+  string batch_id = 2;
+  // Filter by status: submitted, approved, rejected, or empty for all.
+  string status = 3;
+}
+
+message ListMortalityResponse {
+  repeated MortalityRecord records = 1;
+}
+
+// --- Feed -------------------------------------------------------------------
+
+message FeedIssueRequest {
+  string from_facility_id = 1;
+  string to_facility_id = 2;
+  string batch_id = 3;
+  string item_id = 4;
+  int64 quantity = 5;
+  string notes = 6;
+  string idempotency_key = 7;
+}
+
+message FeedIssueResponse {
+  string id = 1;
+}
+
+message RecordFeedConsumptionRequest {
+  string facility_id = 1;
+  string batch_id = 2;
+  string item_id = 3;
+  int64 quantity = 4;
+  string consumed_at = 5;
+  string notes = 6;
+  string idempotency_key = 7;
+}
+
+message RecordFeedConsumptionResponse {
+  string id = 1;
+}
+
+message ReceiveGoodsRequest {
+  string supplier_id = 1;
+  string facility_id = 2;
+  repeated ReceiveGoodsLine lines = 3;
+  string notes = 4;
+}
+
+message ReceiveGoodsLine {
+  string item_id = 1;
+  int64 quantity = 2;
+  string unit_cost = 3;
+  string expiry_date = 4;
+}
+
+message ReceiveGoodsResponse {
+  string receipt_id = 1;
+}
+
+message Supplier {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  bool is_active = 4;
+}
+
+message ListSuppliersRequest {}
+message ListSuppliersResponse {
+  repeated Supplier suppliers = 1;
+}
+
+message CreateSupplierRequest {
+  string code = 1;
+  string name = 2;
+  string contact = 3;
+  string address = 4;
+}
+
+message CreateSupplierResponse {
+  Supplier supplier = 1;
+}
+
+// --- Vaccination ------------------------------------------------------------
+
+message RecordVaccinationRequest {
+  string vaccine_id = 1;
+  string batch_id = 2;
+  string facility_id = 3;
+  int64 birds_vaccinated = 4;
+  string notes = 5;
+}
+
+message RecordVaccinationResponse {
+  string id = 1;
+}
+
+// --- Medicine usage ---------------------------------------------------------
+
+message RecordMedicineUsageRequest {
+  string medicine_id = 1;
+  string batch_id = 2;
+  string facility_id = 3;
+  int64 quantity = 4;
+  string notes = 5;
+  string idempotency_key = 6;
+}
+
+message RecordMedicineUsageResponse {
+  string id = 1;
+}
+
+// --- Inventory items (generic query) ----------------------------------------
+
+message InventoryItem {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string category_name = 4;
+  bool is_active = 5;
+}
+
+message ListInventoryItemsRequest {
+  // Optional filter by category code (e.g. 'feed', 'medicine').
+  string category_code = 1;
+}
+
+message ListInventoryItemsResponse {
+  repeated InventoryItem items = 1;
+}
+
+// ---------------------------------------------------------------------------
+service FeedHealthService {
+  // Mortality
+  rpc SubmitMortality(SubmitMortalityRequest) returns (SubmitMortalityResponse);
+  rpc ApproveMortality(ApproveMortalityRequest) returns (ApproveMortalityResponse);
+  rpc RejectMortality(RejectMortalityRequest) returns (RejectMortalityResponse);
+  rpc ListMortality(ListMortalityRequest) returns (ListMortalityResponse);
+
+  // Feed
+  rpc IssueFeed(FeedIssueRequest) returns (FeedIssueResponse);
+  rpc RecordFeedConsumption(RecordFeedConsumptionRequest) returns (RecordFeedConsumptionResponse);
+  rpc ReceiveGoods(ReceiveGoodsRequest) returns (ReceiveGoodsResponse);
+  rpc ListSuppliers(ListSuppliersRequest) returns (ListSuppliersResponse);
+  rpc CreateSupplier(CreateSupplierRequest) returns (CreateSupplierResponse);
+
+  // Vaccination
+  rpc RecordVaccination(RecordVaccinationRequest) returns (RecordVaccinationResponse);
+
+  // Medicine
+  rpc RecordMedicineUsage(RecordMedicineUsageRequest) returns (RecordMedicineUsageResponse);
+
+  // Inventory
+  rpc ListInventoryItems(ListInventoryItemsRequest) returns (ListInventoryItemsResponse);
+}

@@ -1278,6 +1278,9 @@ Maintain these documents as the project grows:
   SECURITY.md
   CHANGELOG.md
   docs/
+    implementation/
+      IMPLEMENTATION_PLAN.md
+      PHASE_LOG.md
     product/
       MVP_SCOPE.md
       USER_ROLES.md

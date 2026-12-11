@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -25,7 +26,7 @@ import (
 
 const (
 	demoPassword = "Demo12345!"
-	ownerEmail   = "pranav.mittal@demo.sundarpoultry.test"
+	ownerEmail   = "mohit.pant@demo.sundarpoultry.test"
 	workerEmail  = "ramesh.kumar@demo.sundarpoultry.test"
 	managerEmail = "asha.rao@demo.sundarpoultry.test"
 )
@@ -145,6 +146,29 @@ func (e *env) auditCount(t *testing.T, event string) int {
 	return n
 }
 
+// allPermissionCodes returns every permission code in the catalogue, sorted
+// -- the owner role's permission set in every phase's seed data so far.
+func allPermissionCodes(t *testing.T, pool *pgxpool.Pool) []string {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `SELECT code FROM permissions ORDER BY code`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	codes := []string{}
+	for rows.Next() {
+		var c string
+		if err := rows.Scan(&c); err != nil {
+			t.Fatal(err)
+		}
+		codes = append(codes, c)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return codes
+}
+
 func TestLoginLockoutOnSixthFailure(t *testing.T) {
 	e := newEnv(t)
 	for i := 1; i <= 5; i++ {
@@ -159,7 +183,7 @@ func TestLoginLockoutOnSixthFailure(t *testing.T) {
 	wantCode(t, err, connect.CodeResourceExhausted)
 
 	// Email case does not dodge the limiter.
-	_, _, err = e.login(t, "PRANAV.MITTAL@demo.sundarpoultry.test", demoPassword)
+	_, _, err = e.login(t, "MOHIT.PANT@demo.sundarpoultry.test", demoPassword)
 	wantCode(t, err, connect.CodeResourceExhausted)
 
 	// Another account is unaffected.
@@ -188,25 +212,22 @@ func TestUnknownEmailIsIndistinguishableFromWrongPassword(t *testing.T) {
 func TestLoginSuccessResponseCookiesAndAudit(t *testing.T) {
 	e := newEnv(t)
 	// Email lookup is case-insensitive (citext).
-	resp, c, err := e.login(t, "Pranav.Mittal@Demo.SundarPoultry.test", demoPassword)
+	resp, c, err := e.login(t, "Mohit.Pant@Demo.SundarPoultry.test", demoPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := resp.Msg
 	if m.TenantId != "11111111-1111-1111-1111-111111111111" || m.TenantName != "Sundar Poultry Group" ||
-		m.DisplayName != "Pranav Mittal" {
+		m.DisplayName != "Mohit Pant" {
 		t.Fatalf("unexpected login response: %+v", m)
 	}
-	// The owner holds the dashboard permission plus the 10 Phase 2 farm/facility/
-	// batch permissions (sorted by code).
-	wantPerms := []string{
-		"batches.close", "batches.create", "batches.transfer", "batches.view",
-		"dashboard.view_owner_summary",
-		"facilities.assign", "facilities.create", "facilities.view",
-		"farms.create", "farms.update", "farms.view",
-	}
+	// The demo seed's convention (every phase so far) is "owner role = every
+	// permission in the catalogue" -- assert against the catalogue itself
+	// rather than a literal list, so this doesn't need editing every time a
+	// later phase adds its own permission codes.
+	wantPerms := allPermissionCodes(t, e.pool)
 	if !slices.Equal(m.Permissions, wantPerms) {
-		t.Fatalf("owner permissions = %v; want %v", m.Permissions, wantPerms)
+		t.Fatalf("owner permissions = %v; want %v (every catalogue permission)", m.Permissions, wantPerms)
 	}
 	cookies := (&http.Response{Header: resp.Header()}).Cookies()
 	if len(cookies) != 2 {
@@ -341,8 +362,19 @@ func TestMe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Authenticated || got.DisplayName != "Ramesh Kumar" || got.TenantName != "Sundar Poultry Group" || len(got.Permissions) != 0 {
+	// The worker role picks up operational permissions as later phases grant
+	// them (eggs.collect in Phase 3, mortality.record in Phase 4) -- the
+	// invariant worth asserting isn't "zero permissions" (that broke the
+	// first time a phase legitimately gave workers something to do), it's
+	// that a worker never holds anything farms/batches/accounting-level.
+	if !got.Authenticated || got.DisplayName != "Ramesh Kumar" || got.TenantName != "Sundar Poultry Group" {
 		t.Fatalf("unexpected Me: %+v", got)
+	}
+	for _, perm := range got.Permissions {
+		if strings.HasPrefix(perm, "farms.") || strings.HasPrefix(perm, "facilities.") ||
+			strings.HasPrefix(perm, "batches.") || strings.HasPrefix(perm, "dashboard.") {
+			t.Fatalf("worker must not hold management permission %q; got %v", perm, got.Permissions)
+		}
 	}
 }
 

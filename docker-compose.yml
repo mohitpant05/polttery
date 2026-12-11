@@ -12,7 +12,10 @@ services:
       - ./migrations/000001_init.up.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
       - ./migrations/000002_identity.up.sql:/docker-entrypoint-initdb.d/02_identity.sql:ro
       - ./migrations/000003_farms.up.sql:/docker-entrypoint-initdb.d/03_farms.sql:ro
-      - ./seeds/dev_seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+      - ./migrations/000004_eggs.up.sql:/docker-entrypoint-initdb.d/04_eggs.sql:ro
+      - ./migrations/000005_feed_health.up.sql:/docker-entrypoint-initdb.d/05_feed_health.sql:ro
+      - ./migrations/000006_accounting.up.sql:/docker-entrypoint-initdb.d/06_accounting.sql:ro
+      - ./seeds/dev_seed.sql:/docker-entrypoint-initdb.d/07_seed.sql:ro
     ports:
       - "5432:5432"
     healthcheck:

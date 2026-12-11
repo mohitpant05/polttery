@@ -12,11 +12,13 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"farmops/internal/gen/farm/v1"
+	farmv1 "farmops/internal/gen/farm/v1"
 	"farmops/internal/gen/farm/v1/farmv1connect"
 	"farmops/internal/modules/analytics"
 	"farmops/internal/modules/batches"
+	"farmops/internal/modules/eggs"
 	"farmops/internal/modules/farms"
+	fhservice "farmops/internal/modules/health"
 	"farmops/internal/modules/identity"
 	"farmops/internal/platform/auth"
 	"farmops/internal/platform/auth/ratelimit"
@@ -29,7 +31,7 @@ import (
 // Demo accounts from seeds/dev_seed.sql.
 const (
 	DemoPassword = "Demo12345!"
-	Owner        = "pranav.mittal@demo.sundarpoultry.test"
+	Owner        = "mohit.pant@demo.sundarpoultry.test"
 	Manager      = "asha.rao@demo.sundarpoultry.test"
 	Supervisor   = "vikram.shah@demo.sundarpoultry.test"
 	Worker       = "ramesh.kumar@demo.sundarpoultry.test"
@@ -44,11 +46,13 @@ const (
 )
 
 type Env struct {
-	Pool    *pgxpool.Pool
-	Auth    farmv1connect.AuthServiceClient
-	Farms   farmv1connect.FarmsServiceClient
-	Batches farmv1connect.BatchesServiceClient
-	Dash    farmv1connect.DashboardServiceClient
+	Pool       *pgxpool.Pool
+	Auth       farmv1connect.AuthServiceClient
+	Farms      farmv1connect.FarmsServiceClient
+	Batches    farmv1connect.BatchesServiceClient
+	Dash       farmv1connect.DashboardServiceClient
+	Eggs       farmv1connect.EggsServiceClient
+	FeedHealth farmv1connect.FeedHealthServiceClient
 }
 
 // New seeds a fresh database and starts the server. Skips if TEST_DATABASE_URL
@@ -75,14 +79,18 @@ func New(t *testing.T) *Env {
 	mux.Handle(farmv1connect.NewDashboardServiceHandler(analytics.NewDashboardService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewFarmsServiceHandler(farms.NewService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewBatchesServiceHandler(batches.NewService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewEggsServiceHandler(eggs.NewService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewFeedHealthServiceHandler(fhservice.NewFeedHealthService(pool, log), interceptors))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return &Env{
-		Pool:    pool,
-		Auth:    farmv1connect.NewAuthServiceClient(srv.Client(), srv.URL),
-		Farms:   farmv1connect.NewFarmsServiceClient(srv.Client(), srv.URL),
-		Batches: farmv1connect.NewBatchesServiceClient(srv.Client(), srv.URL),
-		Dash:    farmv1connect.NewDashboardServiceClient(srv.Client(), srv.URL),
+		Pool:       pool,
+		Auth:       farmv1connect.NewAuthServiceClient(srv.Client(), srv.URL),
+		Farms:      farmv1connect.NewFarmsServiceClient(srv.Client(), srv.URL),
+		Batches:    farmv1connect.NewBatchesServiceClient(srv.Client(), srv.URL),
+		Dash:       farmv1connect.NewDashboardServiceClient(srv.Client(), srv.URL),
+		Eggs:       farmv1connect.NewEggsServiceClient(srv.Client(), srv.URL),
+		FeedHealth: farmv1connect.NewFeedHealthServiceClient(srv.Client(), srv.URL),
 	}
 }
 
@@ -144,6 +152,8 @@ type OtherTenant struct {
 	TenantID, OwnerEmail                                    string
 	LegalEntityID, FarmID, FacilityID, FacilityID2, BatchID string
 	TransferID                                              string // a `requested` transfer FacilityID -> FacilityID2
+	GodownID                                                string
+	EggGradeID                                              string
 }
 
 // SeedOtherTenant creates tenant "Other Co" via the privileged pool: an owner
@@ -173,7 +183,7 @@ func (e *Env) SeedOtherTenant(t *testing.T) OtherTenant {
 	            SELECT $1, password_hash, 'Other Owner' FROM users WHERE email = $2 RETURNING id::text`, o.OwnerEmail, Owner)
 	q(&roleID, `INSERT INTO roles (tenant_id, name) VALUES ($1, 'owner') RETURNING id::text`, o.TenantID)
 	x(`INSERT INTO role_permissions (role_id, permission_id)
-	   SELECT $1, id FROM permissions WHERE code LIKE 'farms.%' OR code LIKE 'facilities.%' OR code LIKE 'batches.%'`, roleID)
+	   SELECT $1, id FROM permissions WHERE code LIKE 'farms.%' OR code LIKE 'facilities.%' OR code LIKE 'batches.%' OR code LIKE 'eggs.%' OR code LIKE 'inventory.%'`, roleID)
 	q(&memID, `INSERT INTO tenant_memberships (tenant_id, user_id) VALUES ($1, $2) RETURNING id::text`, o.TenantID, userID)
 	x(`INSERT INTO user_roles (tenant_membership_id, role_id) VALUES ($1, $2)`, memID, roleID)
 	q(&o.LegalEntityID, `INSERT INTO legal_entities (tenant_id, name) VALUES ($1, 'Other LE') RETURNING id::text`, o.TenantID)
@@ -184,5 +194,14 @@ func (e *Env) SeedOtherTenant(t *testing.T) OtherTenant {
 	x(`INSERT INTO batch_placements (tenant_id, batch_id, facility_id, quantity, placed_by) VALUES ($1,$2,$3,500,$4)`, o.TenantID, o.BatchID, o.FacilityID, userID)
 	q(&o.TransferID, `INSERT INTO batch_transfers (tenant_id, batch_id, from_facility_id, to_facility_id, quantity, requested_by)
 	                  VALUES ($1,$2,$3,$4,100,$5) RETURNING id::text`, o.TenantID, o.BatchID, o.FacilityID, o.FacilityID2, userID)
+
+	// Egg infrastructure for cross-tenant isolation tests
+	q(&o.GodownID, `INSERT INTO facilities (tenant_id, farm_id, facility_type, name) VALUES ($1, $2, 'godown', 'Other Godown') RETURNING id::text`, o.TenantID, o.FarmID)
+	var unitID, catID, itemID string
+	q(&unitID, `INSERT INTO units_of_measure (tenant_id, code, name) VALUES ($1, 'egg', 'Egg') RETURNING id::text`, o.TenantID)
+	q(&catID, `INSERT INTO inventory_categories (tenant_id, code, name) VALUES ($1, 'eggs', 'Eggs') RETURNING id::text`, o.TenantID)
+	q(&itemID, `INSERT INTO inventory_items (tenant_id, category_id, unit_id, code, name) VALUES ($1,$2,$3,'egg_a','Eggs A') RETURNING id::text`, o.TenantID, catID, unitID)
+	q(&o.EggGradeID, `INSERT INTO egg_grades (tenant_id, code, name, inventory_item_id, sort_order) VALUES ($1,'A','Grade A',$2,1) RETURNING id::text`, o.TenantID, itemID)
+
 	return o
 }

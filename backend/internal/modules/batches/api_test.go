@@ -63,8 +63,10 @@ func receive(e *testapi.Env, c testapi.Creds, transferID string) error {
 func TestOwnerSeesSeededBatch(t *testing.T) {
 	e := testapi.New(t)
 	owner := e.Login(t, testapi.Owner)
+	// 12000 placed, minus the seed's one approved 8-bird mortality record
+	// (migration 000005 / seeds/dev_seed.sql) = 11992.
 	b := listBatches(t, e, owner)["Batch R3-04"]
-	if b == nil || b.TotalLiveCount != 12000 || liveAt(b, testapi.Shed3ID) != 12000 || b.Status != "active" {
+	if b == nil || b.TotalLiveCount != 11992 || liveAt(b, testapi.Shed3ID) != 11992 || b.Status != "active" {
 		t.Fatalf("unexpected seeded batch: %v", b)
 	}
 	if len(b.ByFacility) != 1 || b.ByFacility[0].FacilityName != "Shed 3" {
@@ -106,11 +108,11 @@ func TestListBatchesIsFilteredToAssignedFacilities(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := listBatches(t, e, sup)["Batch R3-04"]
-	if b.TotalLiveCount != 7000 || len(b.ByFacility) != 1 || b.ByFacility[0].FacilityId != testapi.Shed3ID {
+	if b.TotalLiveCount != 6992 || len(b.ByFacility) != 1 || b.ByFacility[0].FacilityId != testapi.Shed3ID {
 		t.Fatalf("supervisor view leaks out-of-scope counts: %v", b)
 	}
 	b = listBatches(t, e, owner)["Batch R3-04"]
-	if b.TotalLiveCount != 12000 || liveAt(b, testapi.Shed3ID) != 7000 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
+	if b.TotalLiveCount != 11992 || liveAt(b, testapi.Shed3ID) != 6992 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
 		t.Fatalf("owner view = %v", b)
 	}
 }
@@ -205,9 +207,9 @@ func TestTransferLifecycle(t *testing.T) {
 	mgr := e.Login(t, testapi.Manager)    // Shed 3 + Greenfield Shed 2
 
 	t.Run("cannot transfer more than the live count at the source", func(t *testing.T) {
-		_, err := requestTransfer(e, owner, testapi.BatchR304ID, testapi.Shed3ID, testapi.GreenfieldShed2, 12001)
+		_, err := requestTransfer(e, owner, testapi.BatchR304ID, testapi.Shed3ID, testapi.GreenfieldShed2, 11993)
 		testapi.WantCode(t, err, connect.CodeInvalidArgument)
-		if !strings.Contains(err.Error(), "12000") {
+		if !strings.Contains(err.Error(), "11992") {
 			t.Errorf("error should name the live count: %v", err)
 		}
 		// A facility with no birds of this batch has zero live birds.
@@ -247,7 +249,7 @@ func TestTransferLifecycle(t *testing.T) {
 	}
 	t.Run("a requested transfer does not move birds", func(t *testing.T) {
 		b := listBatches(t, e, owner)["Batch R3-04"]
-		if liveAt(b, testapi.Shed3ID) != 12000 || liveAt(b, testapi.GreenfieldShed2) != 0 {
+		if liveAt(b, testapi.Shed3ID) != 11992 || liveAt(b, testapi.GreenfieldShed2) != 0 {
 			t.Fatalf("counts moved before receipt: %v", b)
 		}
 	})
@@ -268,7 +270,7 @@ func TestTransferLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		b := listBatches(t, e, owner)["Batch R3-04"]
-		if b.TotalLiveCount != 12000 || liveAt(b, testapi.Shed3ID) != 7000 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
+		if b.TotalLiveCount != 11992 || liveAt(b, testapi.Shed3ID) != 6992 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
 			t.Fatalf("after receipt: %v", b)
 		}
 		var by, status string
@@ -281,12 +283,12 @@ func TestTransferLifecycle(t *testing.T) {
 		testapi.WantCode(t, receive(e, mgr, tid), connect.CodeFailedPrecondition)
 		testapi.WantCode(t, receive(e, owner, tid), connect.CodeFailedPrecondition)
 		b := listBatches(t, e, owner)["Batch R3-04"]
-		if liveAt(b, testapi.Shed3ID) != 7000 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
+		if liveAt(b, testapi.Shed3ID) != 6992 || liveAt(b, testapi.GreenfieldShed2) != 5000 {
 			t.Fatalf("second receipt changed counts: %v", b)
 		}
 	})
 	t.Run("a transfer whose source no longer has the birds cannot be received", func(t *testing.T) {
-		// Both requests pass (requests do not reserve birds): 7000 live at Shed 3.
+		// Both requests pass (requests do not reserve birds): 6992 live at Shed 3.
 		t1, err := requestTransfer(e, owner, testapi.BatchR304ID, testapi.Shed3ID, testapi.GreenfieldShed2, 5000)
 		if err != nil {
 			t.Fatal(err)
@@ -300,7 +302,7 @@ func TestTransferLifecycle(t *testing.T) {
 		}
 		testapi.WantCode(t, receive(e, owner, t2), connect.CodeFailedPrecondition)
 		b := listBatches(t, e, owner)["Batch R3-04"]
-		if liveAt(b, testapi.Shed3ID) != 2000 || b.TotalLiveCount != 12000 {
+		if liveAt(b, testapi.Shed3ID) != 1992 || b.TotalLiveCount != 11992 {
 			t.Fatalf("source went wrong: %v", b)
 		}
 	})
@@ -347,11 +349,11 @@ func TestConcurrentReceivesNeverOverdrawSource(t *testing.T) {
 			t.Errorf("unexpected error: %v", err)
 		}
 	}
-	if ok != 2 { // 12000 birds: exactly two 5000-bird receipts fit
+	if ok != 2 { // 11992 birds (12000 seeded minus the seed's 8-bird approved mortality): exactly two 5000-bird receipts fit
 		t.Fatalf("%d receipts succeeded; want exactly 2", ok)
 	}
 	b := listBatches(t, e, owner)["Batch R3-04"]
-	if liveAt(b, testapi.Shed3ID) != 2000 || liveAt(b, testapi.GreenfieldShed2) != 10000 {
+	if liveAt(b, testapi.Shed3ID) != 1992 || liveAt(b, testapi.GreenfieldShed2) != 10000 {
 		t.Fatalf("counts = %v", b)
 	}
 }
@@ -369,7 +371,7 @@ func TestCloseBatch(t *testing.T) {
 	t.Run("refused while live birds remain, naming the count", func(t *testing.T) {
 		err := close(owner, testapi.BatchR304ID)
 		testapi.WantCode(t, err, connect.CodeFailedPrecondition)
-		if !strings.Contains(err.Error(), "12000") {
+		if !strings.Contains(err.Error(), "11992") {
 			t.Errorf("error should name the remaining count: %v", err)
 		}
 		if b := listBatches(t, e, owner)["Batch R3-04"]; b.Status != "active" {
@@ -421,7 +423,7 @@ func TestCloseBatch(t *testing.T) {
 		// With birds present at their own facility the error must not leak totals.
 		err := close(sup2, testapi.BatchR304ID)
 		testapi.WantCode(t, err, connect.CodeFailedPrecondition)
-		if strings.Contains(err.Error(), "12000") {
+		if strings.Contains(err.Error(), "11992") {
 			t.Errorf("restricted caller was told the batch-wide count: %v", err)
 		}
 	})
@@ -432,10 +434,6 @@ func TestAuthorizationAndAuthentication(t *testing.T) {
 	worker := e.Login(t, testapi.Worker) // holds none of the new permissions
 
 	checks := map[string]func(c testapi.Creds) error{
-		"ListBatches": func(c testapi.Creds) error {
-			_, err := e.Batches.ListBatches(bg, testapi.Req(c, &farmv1.ListBatchesRequest{}))
-			return err
-		},
 		"CreateBatch": func(c testapi.Creds) error {
 			_, err := e.Batches.CreateBatch(bg, testapi.Req(c, &farmv1.CreateBatchRequest{Code: "W", SourceType: "own_rearing", FacilityId: testapi.Shed3ID, Quantity: 1}))
 			return err
@@ -455,6 +453,16 @@ func TestAuthorizationAndAuthentication(t *testing.T) {
 		if connect.CodeOf(call(testapi.Creds{})) != connect.CodeUnauthenticated {
 			t.Errorf("%s without a session must be Unauthenticated", name)
 		}
+	}
+
+	// ListBatches accepts eggs.collect too (it backs the collection form's
+	// own batch dropdown, same reasoning as eggs.ListEggGrades) -- the
+	// worker CAN call it now; only a missing session is still rejected.
+	if _, err := e.Batches.ListBatches(bg, testapi.Req(worker, &farmv1.ListBatchesRequest{})); err != nil {
+		t.Fatalf("worker (eggs.collect) should be able to list batches: %v", err)
+	}
+	if _, err := e.Batches.ListBatches(bg, testapi.Req(testapi.Creds{}, &farmv1.ListBatchesRequest{})); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Errorf("ListBatches without a session must be Unauthenticated")
 	}
 }
 

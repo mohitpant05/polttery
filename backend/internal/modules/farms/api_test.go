@@ -50,10 +50,10 @@ func TestOwnerSeesEverythingAndRestrictedUsersDoNot(t *testing.T) {
 	if got := farmNames(t, e, owner); !eq(got, []string{"Greenfield Farm", "Rampur Layer Farm"}) {
 		t.Fatalf("owner farms = %v", got)
 	}
-	if got := facilityNames(t, e, owner, ""); !eq(got, []string{"Greenfield Shed 2", "Shed 3"}) {
+	if got := facilityNames(t, e, owner, ""); !eq(got, []string{"Greenfield Shed 2", "Rampur Main Godown", "Shed 3"}) {
 		t.Fatalf("owner facilities = %v", got)
 	}
-	if got := facilityNames(t, e, owner, testapi.RampurFarmID); !eq(got, []string{"Shed 3"}) {
+	if got := facilityNames(t, e, owner, testapi.RampurFarmID); !eq(got, []string{"Rampur Main Godown", "Shed 3"}) {
 		t.Fatalf("owner facilities of Rampur = %v", got)
 	}
 

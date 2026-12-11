@@ -65,6 +65,25 @@ func authorize(ctx context.Context, perm string) (*auth.Principal, error) {
 	return p, nil
 }
 
+// authorizeAny accepts the caller if they hold ANY of perms -- for read
+// endpoints that back a form another module's permission already lets this
+// caller submit (e.g. eggs.collect needs the batch list to populate its
+// facility-scoped batch dropdown). The facility-scope filter already applied
+// below narrows the result the same way it would under batches.view; this
+// only widens who may ask, never what they see.
+func authorizeAny(ctx context.Context, perms ...string) (*auth.Principal, error) {
+	p, ok := auth.PrincipalFrom(ctx)
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	for _, perm := range perms {
+		if p.Has(perm) {
+			return p, nil
+		}
+	}
+	return nil, connect.NewError(connect.CodePermissionDenied, errors.New("permission denied"))
+}
+
 func (s *Service) fail(ctx context.Context, p *auth.Principal, op string, err error) error {
 	var ce *connect.Error
 	if errors.As(err, &ce) {
@@ -104,11 +123,14 @@ func validQuantity(q int64) error {
 
 // batchState is everything reconciliation needs for one batch.
 type batchState struct {
-	placements []Placement
-	transfers  []Transfer
+	placements  []Placement
+	transfers   []Transfer
+	mortalities []Mortality
 }
 
-func (b batchState) live() map[uuid.UUID]int64 { return LiveCountByFacility(b.placements, b.transfers) }
+func (b batchState) live() map[uuid.UUID]int64 {
+	return LiveCountByFacility(b.placements, b.transfers, b.mortalities)
+}
 
 // touches reports whether any placement or transfer row of the batch
 // references a facility the caller is allowed to see. This is the single
@@ -130,9 +152,9 @@ func (b batchState) touches(scope auth.FacilityScope) bool {
 	return false
 }
 
-// loadStates loads placements and transfers for the given batches, tenant
-// scoped, in two queries. The SQL only fetches rows; reconciliation happens in
-// the pure functions.
+// loadStates loads placements, transfers, and approved mortalities for the
+// given batches, tenant scoped. The SQL only fetches rows; reconciliation
+// happens in the pure functions.
 func loadStates(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, batchIDs []uuid.UUID) (map[uuid.UUID]*batchState, error) {
 	ids := make([]string, len(batchIDs))
 	states := make(map[uuid.UUID]*batchState, len(batchIDs))
@@ -183,7 +205,47 @@ func loadStates(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, batchIDs []u
 		}
 	}
 	rows.Close()
-	return states, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Load approved mortalities (only approved mortalities affect live counts).
+	// The mortality_records table may not exist yet if migration 000005 hasn't
+	// been applied (e.g. in Phase 2/3 tests). We handle this gracefully by
+	// checking if the table exists first.
+	var mortalityTableExists bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM information_schema.tables
+		WHERE table_name = 'mortality_records')`,
+	).Scan(&mortalityTableExists); err != nil {
+		return nil, err
+	}
+	if mortalityTableExists {
+		rows, err = tx.Query(ctx, `
+			SELECT batch_id, facility_id, quantity FROM mortality_records
+			WHERE tenant_id = $1 AND batch_id = ANY($2::uuid[]) AND status = 'approved'
+			ORDER BY submitted_at, id`, tenantID, ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var bid uuid.UUID
+			var m Mortality
+			if err := rows.Scan(&bid, &m.FacilityID, &m.Quantity); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if st := states[bid]; st != nil {
+				st.mortalities = append(st.mortalities, m)
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+
+	return states, nil
 }
 
 func loadState(ctx context.Context, tx pgx.Tx, tenantID, batchID uuid.UUID) (batchState, error) {
@@ -250,7 +312,9 @@ func summarize(id uuid.UUID, code, status string, st batchState, names map[uuid.
 }
 
 func (s *Service) ListBatches(ctx context.Context, _ *connect.Request[farmv1.ListBatchesRequest]) (*connect.Response[farmv1.ListBatchesResponse], error) {
-	p, err := authorize(ctx, PermBatchesView)
+	// eggs.collect/mortality.record also accepted: their forms need the
+	// facility-scoped active-batch list to populate their own dropdown.
+	p, err := authorizeAny(ctx, PermBatchesView, "eggs.collect", "mortality.record")
 	if err != nil {
 		return nil, err
 	}
@@ -602,7 +666,7 @@ func (s *Service) CloseBatch(ctx context.Context, req *connect.Request[farmv1.Cl
 		if status == batchClosed {
 			return failedPrecondition("batch is already closed")
 		}
-		if total := TotalLiveCount(st.placements, st.transfers); total != 0 {
+		if total := TotalLiveCount(st.placements, st.transfers, st.mortalities); total != 0 {
 			if scope.Restricted() {
 				// Do not disclose counts at facilities outside the caller's scope.
 				return failedPrecondition("batch still has live birds and cannot be closed")

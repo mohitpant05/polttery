@@ -6,7 +6,7 @@ import { ConnectError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 const DEMO_ACCOUNTS = [
-  { labelKey: 'auth.login.demo.owner', email: 'pranav.mittal@demo.sundarpoultry.test' },
+  { labelKey: 'auth.login.demo.owner', email: 'mohit.pant@demo.sundarpoultry.test' },
   { labelKey: 'auth.login.demo.manager', email: 'asha.rao@demo.sundarpoultry.test' },
   { labelKey: 'auth.login.demo.supervisor', email: 'vikram.shah@demo.sundarpoultry.test' },
   { labelKey: 'auth.login.demo.worker', email: 'ramesh.kumar@demo.sundarpoultry.test' },

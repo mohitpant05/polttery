@@ -15,9 +15,12 @@ import (
 	"golang.org/x/net/http2/h2c"
 
 	"farmops/internal/gen/farm/v1/farmv1connect"
+	"farmops/internal/modules/accounting"
 	"farmops/internal/modules/analytics"
 	"farmops/internal/modules/batches"
+	"farmops/internal/modules/eggs"
 	"farmops/internal/modules/farms"
+	fhservice "farmops/internal/modules/health"
 	"farmops/internal/modules/identity"
 	"farmops/internal/platform/auth"
 	"farmops/internal/platform/auth/ratelimit"
@@ -87,9 +90,12 @@ func run() int {
 
 	mux := http.NewServeMux()
 	mux.Handle(farmv1connect.NewAuthServiceHandler(authService, interceptors))
+	mux.Handle(farmv1connect.NewAccountingServiceHandler(accounting.NewService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewDashboardServiceHandler(analytics.NewDashboardService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewFarmsServiceHandler(farms.NewService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewBatchesServiceHandler(batches.NewService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewEggsServiceHandler(eggs.NewService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewFeedHealthServiceHandler(fhservice.NewFeedHealthService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewHealthServiceHandler(health.NewService(pool, log), interceptors))
 
 	srv := &http.Server{

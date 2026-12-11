@@ -1,0 +1,201 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+// Egg production service: collection, grading, transfer, sales, and stock.
+// No request carries a tenant identifier — it always comes from the session.
+
+message EggGrade {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  int32 sort_order = 4;
+  bool is_active = 5;
+}
+
+message EggCollectionLine {
+  string grade_id = 1;
+  string grade_name = 2;
+  int64 quantity = 3;
+  // Optional weight in grams (string for exact decimal).
+  string weight_grams = 4;
+}
+
+message EggRejection {
+  int64 quantity = 1;
+  string reason = 2;
+}
+
+message EggCollectionSession {
+  string id = 1;
+  string facility_id = 2;
+  string facility_name = 3;
+  string batch_id = 4;
+  string batch_code = 5;
+  string collected_at = 6; // RFC3339
+  string collected_by_name = 7;
+  repeated EggCollectionLine lines = 8;
+  repeated EggRejection rejections = 9;
+  string notes = 10;
+}
+
+// --- List egg grades --------------------------------------------------------
+message ListEggGradesRequest {}
+message ListEggGradesResponse {
+  repeated EggGrade grades = 1;
+}
+
+// --- Collect eggs -----------------------------------------------------------
+message CollectEggsRequest {
+  string facility_id = 1;
+  string batch_id = 2;
+  repeated CollectEggsLine lines = 3;
+  repeated CollectEggsRejection rejections = 4;
+  string notes = 5;
+  string idempotency_key = 6;
+}
+
+message CollectEggsLine {
+  string grade_id = 1;
+  int64 quantity = 2;
+  // Optional weight in grams (decimal string).
+  string weight_grams = 3;
+}
+
+message CollectEggsRejection {
+  int64 quantity = 1;
+  string reason = 2;
+}
+
+message CollectEggsResponse {
+  string session_id = 1;
+}
+
+// --- List collection sessions -----------------------------------------------
+message ListEggCollectionsRequest {
+  // Optional filter by facility.
+  string facility_id = 1;
+  // Optional filter by batch.
+  string batch_id = 2;
+}
+
+message ListEggCollectionsResponse {
+  repeated EggCollectionSession sessions = 1;
+}
+
+// --- Egg stock by grade and facility ----------------------------------------
+message EggStockEntry {
+  string grade_id = 1;
+  string grade_name = 2;
+  string facility_id = 3;
+  string facility_name = 4;
+  int64 quantity = 5;
+}
+
+message GetEggStockRequest {
+  // Optional filter by facility.
+  string facility_id = 1;
+}
+
+message GetEggStockResponse {
+  repeated EggStockEntry entries = 1;
+}
+
+// --- Egg transfer (shed -> godown) ------------------------------------------
+message RequestEggTransferRequest {
+  string from_facility_id = 1;
+  string to_facility_id = 2;
+  string grade_id = 3;
+  int64 quantity = 4;
+  string idempotency_key = 5;
+}
+
+message RequestEggTransferResponse {
+  string transfer_id = 1;
+}
+
+message ReceiveEggTransferRequest {
+  string transfer_id = 1;
+}
+
+message ReceiveEggTransferResponse {}
+
+message PendingEggTransfer {
+  string id = 1;
+  string from_facility_id = 2;
+  string from_facility_name = 3;
+  string to_facility_id = 4;
+  string to_facility_name = 5;
+  string grade_id = 6;
+  string grade_name = 7;
+  int64 quantity = 8;
+  string requested_by_name = 9;
+  string requested_at = 10; // RFC3339
+}
+
+message ListPendingEggTransfersRequest {}
+
+message ListPendingEggTransfersResponse {
+  repeated PendingEggTransfer transfers = 1;
+}
+
+// --- Egg sales --------------------------------------------------------------
+message SellEggsRequest {
+  string facility_id = 1;
+  repeated SellEggsLine lines = 2;
+  string customer_name = 3;
+  string notes = 4;
+  string idempotency_key = 5;
+}
+
+message SellEggsLine {
+  string grade_id = 1;
+  int64 quantity = 2;
+  // Price per egg (decimal string).
+  string unit_price = 3;
+}
+
+message SellEggsResponse {
+  string sale_id = 1;
+}
+
+message EggSale {
+  string id = 1;
+  string facility_id = 2;
+  string facility_name = 3;
+  string sold_at = 4; // RFC3339
+  string sold_by_name = 5;
+  string customer_name = 6;
+  repeated EggSaleLine lines = 7;
+  string notes = 8;
+}
+
+message EggSaleLine {
+  string grade_id = 1;
+  string grade_name = 2;
+  int64 quantity = 3;
+  string unit_price = 4;
+}
+
+message ListEggSalesRequest {
+  string facility_id = 1;
+}
+
+message ListEggSalesResponse {
+  repeated EggSale sales = 1;
+}
+
+// ---------------------------------------------------------------------------
+service EggsService {
+  rpc ListEggGrades(ListEggGradesRequest) returns (ListEggGradesResponse);
+  rpc CollectEggs(CollectEggsRequest) returns (CollectEggsResponse);
+  rpc ListEggCollections(ListEggCollectionsRequest) returns (ListEggCollectionsResponse);
+  rpc GetEggStock(GetEggStockRequest) returns (GetEggStockResponse);
+  rpc RequestEggTransfer(RequestEggTransferRequest) returns (RequestEggTransferResponse);
+  rpc ReceiveEggTransfer(ReceiveEggTransferRequest) returns (ReceiveEggTransferResponse);
+  rpc ListPendingEggTransfers(ListPendingEggTransfersRequest) returns (ListPendingEggTransfersResponse);
+  rpc SellEggs(SellEggsRequest) returns (SellEggsResponse);
+  rpc ListEggSales(ListEggSalesRequest) returns (ListEggSalesResponse);
+}
