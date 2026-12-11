@@ -6,6 +6,8 @@ import { KpiTile } from '../components/KpiTile';
 import { PageHeader } from '../components/PageHeader';
 import { Truncate } from '../components/Truncate';
 import { assignmentParts } from '../lib/assignment';
+import { useAuth } from '../lib/auth';
+import { demoAssignmentFor } from '../lib/demoAssignment';
 import { useDemoStore } from '../lib/demoStore';
 import type { EntryType, WorkerEntry } from '../lib/demoStore';
 import { ENTRY_TYPE_LABEL, ENTRY_UNIT } from '../lib/entryLabels';
@@ -21,8 +23,10 @@ function countedToday(entries: WorkerEntry[], type: EntryType) {
 }
 
 export function SupervisorDashboard() {
-  const { activeUser, entries } = useDemoStore();
-  const [farm, shed] = assignmentParts(activeUser.assignment);
+  const { state } = useAuth();
+  const { entries } = useDemoStore();
+  const roles = state.status === 'authenticated' ? state.user.roles : [];
+  const [farm, shed] = assignmentParts(demoAssignmentFor(roles));
   const pendingCount = entries.filter((e) => e.status === 'pending').length;
   const todayAtShed = entries.filter((e) => e.farm === farm && e.shed === shed && isToday(e.submittedAt));
   const eggs = countedToday(todayAtShed, 'egg_collection');

@@ -15,13 +15,23 @@ export class ConnectError extends Error {
   }
 }
 
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 async function unaryCall<Req extends object, Res>(service: string, method: string, request: Req): Promise<Res> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Connect-Protocol-Version': '1',
+  };
+  const csrf = readCookie('csrf_token');
+  if (csrf) headers['X-CSRF-Token'] = csrf;
+
   const response = await fetch(`/api/${service}/${method}`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Connect-Protocol-Version': '1',
-    },
+    credentials: 'include',
+    headers,
     body: JSON.stringify(request),
   });
 
@@ -43,10 +53,33 @@ export type GetOwnerSummaryResponse = {
   pendingApprovalsCount: number;
 };
 
-export function getOwnerSummary(tenantId: string): Promise<GetOwnerSummaryResponse> {
-  return unaryCall('farm.v1.DashboardService', 'GetOwnerSummary', { tenantId });
+export function getOwnerSummary(): Promise<GetOwnerSummaryResponse> {
+  return unaryCall('farm.v1.DashboardService', 'GetOwnerSummary', {});
 }
 
 export function checkHealth(): Promise<{ status: string }> {
   return unaryCall('farm.v1.HealthService', 'Check', {});
+}
+
+export type Identity = {
+  userId: string;
+  displayName: string;
+  tenantId: string;
+  tenantName: string;
+  permissions: string[];
+  roles: string[];
+};
+
+export type MeResponse = { authenticated: false } | ({ authenticated: true } & Identity);
+
+export function login(email: string, password: string): Promise<Identity> {
+  return unaryCall('farm.v1.AuthService', 'Login', { email, password });
+}
+
+export function logout(): Promise<void> {
+  return unaryCall('farm.v1.AuthService', 'Logout', {});
+}
+
+export function me(): Promise<MeResponse> {
+  return unaryCall('farm.v1.AuthService', 'Me', {});
 }

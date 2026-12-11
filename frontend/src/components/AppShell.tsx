@@ -4,11 +4,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { Avatar } from './Avatar';
 import { Truncate } from './Truncate';
 import { BellIcon, ChevronDownIcon, MenuIcon } from './icons';
+import { useAuth } from '../lib/auth';
 import { useDemoStore } from '../lib/demoStore';
-import { navForRole } from '../lib/roles';
+import { navForRoles, roleLabel, ROLE_AVATAR, type Role } from '../lib/roles';
 
 const TENANT_NAME = 'Sundar Poultry Group';
-const LEGAL_ENTITY_NAME = 'Sundar Agro Pvt Ltd';
 
 function BrandMark() {
   return (
@@ -26,28 +26,27 @@ function BrandMark() {
   );
 }
 
-function EntitySwitcher() {
+function EntitySwitcher({ tenantName }: { tenantName: string }) {
   return (
     <button
       type="button"
-      title={LEGAL_ENTITY_NAME}
+      title={tenantName}
       className="flex items-center justify-between gap-2 rounded-[10px] border border-border bg-white/70 px-3 py-2.5 text-left text-[12.5px] shadow-sm"
     >
       <span>
         <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
           Legal entity
         </span>
-        <Truncate text={LEGAL_ENTITY_NAME} className="font-semibold" />
+        <Truncate text={tenantName} className="font-semibold" />
       </span>
       <ChevronDownIcon className="size-3.5 shrink-0" />
     </button>
   );
 }
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  const { activeUser } = useDemoStore();
+function NavList({ roles, onNavigate }: { roles: string[]; onNavigate?: () => void }) {
   const location = useLocation();
-  const items = navForRole(activeUser.role);
+  const items = navForRoles(roles);
 
   return (
     <nav className="flex flex-1 flex-col gap-0.5">
@@ -75,45 +74,37 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function UserChip() {
-  const { activeUser } = useDemoStore();
+function UserChip({ displayName, roles }: { displayName: string; roles: string[] }) {
+  const { logout } = useAuth();
+  const avatar = ROLE_AVATAR[(roles[0] as Role) ?? 'worker'] ?? ROLE_AVATAR.worker;
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] border border-border bg-white/70 p-2.5">
-      <Avatar label={activeUser.name} from={activeUser.avatarFrom} to={activeUser.avatarTo} />
-      <div className="min-w-0">
-        <Truncate text={activeUser.name} className="block text-[12.5px] font-semibold" />
-        <Truncate text={activeUser.roleLabel} max={22} className="block text-[10.5px] text-ink-muted" />
+      <Avatar label={displayName} from={avatar.from} to={avatar.to} />
+      <div className="min-w-0 flex-1">
+        <Truncate text={displayName} className="block text-[12.5px] font-semibold" />
+        <Truncate text={roleLabel(roles)} max={22} className="block text-[10.5px] text-ink-muted" />
       </div>
-    </div>
-  );
-}
-
-function RoleSwitcher() {
-  const { activeUser, users, switchUser } = useDemoStore();
-  return (
-    <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
-      <span className="font-semibold uppercase tracking-wide">Demo: viewing as</span>
-      <select
-        value={activeUser.id}
-        onChange={(e) => switchUser(e.target.value)}
-        title="Switch demo user to preview role-based access"
-        className="rounded-[10px] border border-border bg-white/70 px-2.5 py-2 text-[12.5px] font-semibold text-ink"
+      <button
+        type="button"
+        title="Log out"
+        onClick={() => void logout()}
+        className="shrink-0 rounded-[8px] border border-border bg-white px-2 py-1.5 text-[11px] font-semibold text-ink-2"
       >
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name} — {u.roleLabel}
-          </option>
-        ))}
-      </select>
-    </label>
+        Log out
+      </button>
+    </div>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { activeUser, entries } = useDemoStore();
+  const { state } = useAuth();
+  const { entries } = useDemoStore();
+  if (state.status !== 'authenticated') return null;
+  const { displayName, tenantName, roles } = state.user;
+
   const pendingCount = entries.filter((e) => e.status === 'pending').length;
-  const showBadge = (activeUser.role === 'manager' || activeUser.role === 'supervisor') && pendingCount > 0;
+  const showBadge = (roles.includes('manager') || roles.includes('supervisor')) && pendingCount > 0;
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -125,10 +116,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-[11px] text-ink-muted">Farm Operations Platform</span>
           </div>
         </div>
-        <EntitySwitcher />
-        <NavList />
-        <RoleSwitcher />
-        <UserChip />
+        <EntitySwitcher tenantName={tenantName} />
+        <NavList roles={roles} />
+        <UserChip displayName={displayName} roles={roles} />
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-white/80 p-3 backdrop-blur md:hidden">
@@ -166,10 +156,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BrandMark />
               <Truncate text={TENANT_NAME} max={20} className="text-[14.5px] font-bold" />
             </div>
-            <EntitySwitcher />
-            <NavList onNavigate={() => setDrawerOpen(false)} />
-            <RoleSwitcher />
-            <UserChip />
+            <EntitySwitcher tenantName={tenantName} />
+            <NavList roles={roles} onNavigate={() => setDrawerOpen(false)} />
+            <UserChip displayName={displayName} roles={roles} />
           </div>
         </div>
       )}

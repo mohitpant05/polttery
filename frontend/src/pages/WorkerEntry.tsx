@@ -5,7 +5,9 @@ import { CheckIcon, EggsIcon, HealthIcon } from '../components/icons';
 import { PageHeader } from '../components/PageHeader';
 import { Truncate } from '../components/Truncate';
 import { assignmentParts } from '../lib/assignment';
+import { useAuth } from '../lib/auth';
 import { BATCH_OPTIONS } from '../lib/demoData';
+import { demoAssignmentFor } from '../lib/demoAssignment';
 import { useDemoStore } from '../lib/demoStore';
 import type { EntryType, WorkerEntry as WorkerEntryRecord } from '../lib/demoStore';
 import { ENTRY_TYPE_LABEL, ENTRY_UNIT } from '../lib/entryLabels';
@@ -27,14 +29,16 @@ const emptyDraft: Draft = { batch: BATCH_OPTIONS[0], quantity: '', note: '' };
 const FIELD = 'min-h-12 w-full rounded-[12px] border border-border bg-white px-3 text-base text-ink';
 
 export function WorkerEntry({ initialAction }: Props) {
-  const { activeUser, entries, submitEntry } = useDemoStore();
-  const [farm, shed] = assignmentParts(activeUser.assignment);
+  const { state } = useAuth();
+  const { entries, submitEntry } = useDemoStore();
+  const user = state.status === 'authenticated' ? state.user : null;
+  const [farm, shed] = assignmentParts(demoAssignmentFor(user?.roles ?? []));
   const [action, setAction] = useState<EntryType | null>(initialAction ?? null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<{ type: EntryType; quantity: number } | null>(null);
 
-  const mine = entries.filter((e) => e.submittedBy === activeUser.id);
+  const mine = user ? entries.filter((e) => e.submittedBy === user.userId) : [];
 
   function open(type: EntryType, prefill: Draft = emptyDraft) {
     setAction(type);
@@ -56,21 +60,30 @@ export function WorkerEntry({ initialAction }: Props) {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!action) return;
+    if (!action || !user) return;
     const quantity = Number(draft.quantity);
     const max = MAX_QUANTITY[action];
     if (draft.quantity.trim() === '' || !Number.isInteger(quantity) || quantity < 1 || quantity > max) {
       setError(`Enter a whole number from 1 to ${max.toLocaleString('en-IN')}.`);
       return;
     }
-    submitEntry({ type: action, farm, shed, batch: draft.batch, quantity, note: draft.note.trim(), submittedBy: activeUser.id });
+    submitEntry({
+      type: action,
+      farm,
+      shed,
+      batch: draft.batch,
+      quantity,
+      note: draft.note.trim(),
+      submittedBy: user.userId,
+      submittedByName: user.displayName,
+    });
     setSubmitted({ type: action, quantity });
     setError(null);
   }
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title={`Hello, ${activeUser.name.split(' ')[0]}`} subtitle={`${farm} · ${shed}`} />
+      <PageHeader title={`Hello, ${(user?.displayName ?? '').split(' ')[0]}`} subtitle={`${farm} · ${shed}`} />
 
       <p className="mb-3 rounded-[12px] bg-page-2 px-3 py-2 text-[11.5px] text-ink-muted">
         Demo mode: entries are kept in this browser session only and are not saved to the server.

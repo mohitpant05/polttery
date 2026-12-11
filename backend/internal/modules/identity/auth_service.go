@@ -122,6 +122,11 @@ func (s *Service) Login(ctx context.Context, req *connect.Request[farmv1.LoginRe
 		_ = s.sessions.Revoke(ctx, rawToken)
 		return nil, s.internal(ctx, "load permissions", err)
 	}
+	roles, err := auth.LoadRoles(ctx, s.db, userID, tenant.id)
+	if err != nil {
+		_ = s.sessions.Revoke(ctx, rawToken)
+		return nil, s.internal(ctx, "load roles", err)
+	}
 	// A login that cannot be audited must not succeed.
 	if err := audit.Record(ctx, s.db, audit.Entry{TenantID: &tenant.id, UserID: &userID, Event: "auth.login_success"}); err != nil {
 		_ = s.sessions.Revoke(ctx, rawToken)
@@ -134,6 +139,7 @@ func (s *Service) Login(ctx context.Context, req *connect.Request[farmv1.LoginRe
 		TenantId:    tenant.id.String(),
 		TenantName:  tenant.name,
 		Permissions: perms,
+		Roles:       roles,
 	})
 	resp.Header().Add("Set-Cookie", session.NewSessionCookie(rawToken, s.secure).String())
 	resp.Header().Add("Set-Cookie", session.NewCSRFCookie(csrfToken, s.secure).String())
@@ -163,6 +169,10 @@ func (s *Service) Me(ctx context.Context, _ *connect.Request[farmv1.MeRequest]) 
 	if !ok {
 		return connect.NewResponse(&farmv1.MeResponse{Authenticated: false}), nil
 	}
+	roles, err := auth.LoadRoles(ctx, s.db, p.UserID, p.TenantID)
+	if err != nil {
+		return nil, s.internal(ctx, "load roles", err)
+	}
 	return connect.NewResponse(&farmv1.MeResponse{
 		Authenticated: true,
 		UserId:        p.UserID.String(),
@@ -170,6 +180,7 @@ func (s *Service) Me(ctx context.Context, _ *connect.Request[farmv1.MeRequest]) 
 		TenantId:      p.TenantID.String(),
 		TenantName:    p.TenantName,
 		Permissions:   p.Permissions(),
+		Roles:         roles,
 	}), nil
 }
 

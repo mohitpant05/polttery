@@ -1,14 +1,11 @@
 import { useState } from 'react';
+import { useAuth } from '../lib/auth';
 import { useDemoStore } from '../lib/demoStore';
 import { ENTRY_TYPE_LABEL as TYPE_LABEL } from '../lib/entryLabels';
-import { DEMO_USERS } from '../lib/roles';
 import { Truncate } from './Truncate';
 
-function userName(id: string): string {
-  return DEMO_USERS.find((u) => u.id === id)?.name ?? id;
-}
-
 export function ApprovalQueue() {
+  const { state } = useAuth();
   const { entries, reviewEntry } = useDemoStore();
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -16,8 +13,16 @@ export function ApprovalQueue() {
   const pending = entries.filter((e) => e.status === 'pending');
   const decided = entries.filter((e) => e.status !== 'pending').slice(0, 4);
 
+  const reviewer = state.status === 'authenticated' ? state.user : null;
+
+  function approve(id: string) {
+    if (!reviewer) return;
+    reviewEntry(id, 'approved', reviewer.userId, reviewer.displayName);
+  }
+
   function confirmReject(id: string) {
-    reviewEntry(id, 'rejected', reason.trim() || 'Rejected by reviewer.');
+    if (!reviewer) return;
+    reviewEntry(id, 'rejected', reviewer.userId, reviewer.displayName, reason.trim() || 'Rejected by reviewer.');
     setRejectingId(null);
     setReason('');
   }
@@ -35,7 +40,7 @@ export function ApprovalQueue() {
                 <Truncate text={entry.farm} max={18} /> · {entry.shed} · {entry.batch}
               </div>
               <div className="mt-0.5 text-[11.5px] text-ink-muted">
-                Submitted by <Truncate text={userName(entry.submittedBy)} max={16} />
+                Submitted by <Truncate text={entry.submittedByName} max={16} />
                 {entry.note && ` — "${entry.note}"`}
               </div>
             </div>
@@ -74,7 +79,7 @@ export function ApprovalQueue() {
             <div className="mt-2.5 flex gap-2">
               <button
                 type="button"
-                onClick={() => reviewEntry(entry.id, 'approved')}
+                onClick={() => approve(entry.id)}
                 className="rounded-[9px] bg-good px-3 py-1.5 text-[12px] font-bold text-white"
               >
                 Approve

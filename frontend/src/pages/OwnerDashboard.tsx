@@ -71,7 +71,7 @@ export function OwnerDashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    getOwnerSummary('demo-tenant')
+    getOwnerSummary()
       .then((data) => {
         if (!cancelled) setSummary({ status: 'ready', data });
       })

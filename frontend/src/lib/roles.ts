@@ -13,54 +13,26 @@ import {
 
 export type Role = 'owner' | 'manager' | 'supervisor' | 'worker';
 
-export type DemoUser = {
-  id: string;
-  name: string;
-  role: Role;
-  roleLabel: string;
-  assignment: string;
-  avatarFrom: string;
-  avatarTo: string;
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: 'Owner · Tenant Admin',
+  manager: 'Manager',
+  supervisor: 'Shed Supervisor',
+  worker: 'Worker',
 };
 
-export const DEMO_USERS: DemoUser[] = [
-  {
-    id: 'owner-1',
-    name: 'Pranav Mittal',
-    role: 'owner',
-    roleLabel: 'Owner · Tenant Admin',
-    assignment: 'All farms · Sundar Agro Pvt Ltd',
-    avatarFrom: '#fbcfe8',
-    avatarTo: '#f9a8d4',
-  },
-  {
-    id: 'manager-1',
-    name: 'Asha Rao',
-    role: 'manager',
-    roleLabel: 'Manager',
-    assignment: 'Rampur Layer Farm · Greenfield Shed 2',
-    avatarFrom: '#bfdbfe',
-    avatarTo: '#93c5fd',
-  },
-  {
-    id: 'supervisor-1',
-    name: 'Vikram Shah',
-    role: 'supervisor',
-    roleLabel: 'Shed Supervisor',
-    assignment: 'Rampur Layer Farm · Shed 3',
-    avatarFrom: '#c3f3dc',
-    avatarTo: '#86e3b8',
-  },
-  {
-    id: 'worker-1',
-    name: 'Ramesh Kumar',
-    role: 'worker',
-    roleLabel: 'Worker',
-    assignment: 'Rampur Layer Farm · Shed 3',
-    avatarFrom: '#ffd9ad',
-    avatarTo: '#ffb877',
-  },
-];
+export const ROLE_AVATAR: Record<Role, { from: string; to: string }> = {
+  owner: { from: '#fbcfe8', to: '#f9a8d4' },
+  manager: { from: '#bfdbfe', to: '#93c5fd' },
+  supervisor: { from: '#c3f3dc', to: '#86e3b8' },
+  worker: { from: '#ffd9ad', to: '#ffb877' },
+};
+
+export function roleLabel(roles: string[]): string {
+  for (const r of roles) {
+    if (r in ROLE_LABEL) return ROLE_LABEL[r as Role];
+  }
+  return roles[0] ?? 'No role assigned';
+}
 
 export type NavItem = {
   label: string;
@@ -81,6 +53,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Settings', path: '/settings', icon: SettingsIcon, roles: ['owner'] },
 ];
 
-export function navForRole(role: Role): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.roles.includes(role));
+export function navForRoles(roles: string[]): NavItem[] {
+  return NAV_ITEMS.filter((item) => item.roles.some((r) => roles.includes(r)));
 }

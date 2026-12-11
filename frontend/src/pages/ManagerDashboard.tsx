@@ -6,14 +6,18 @@ import { KpiTile } from '../components/KpiTile';
 import { PageHeader } from '../components/PageHeader';
 import { DEMO_FARMS, MANAGER_SCOPE } from '../lib/demoData';
 import { assignmentParts } from '../lib/assignment';
+import { useAuth } from '../lib/auth';
+import { demoAssignmentFor } from '../lib/demoAssignment';
 import { useDemoStore } from '../lib/demoStore';
 import { formatCount, formatLongDate, formatPct } from '../lib/format';
 
 const ICON = 'size-4';
 
 export function ManagerDashboard() {
-  const { activeUser, entries } = useDemoStore();
-  const assigned = assignmentParts(activeUser.assignment);
+  const { state } = useAuth();
+  const { entries } = useDemoStore();
+  const roles = state.status === 'authenticated' ? state.user.roles : [];
+  const assigned = assignmentParts(demoAssignmentFor(roles));
   const farms = DEMO_FARMS.filter((f) => assigned.includes(f.name));
   const pendingCount = entries.filter((e) => e.status === 'pending').length;
   const avgHenDay = farms.length ? farms.reduce((sum, f) => sum + f.henDayPct, 0) / farms.length : null;
