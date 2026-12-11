@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+// No request in this file carries a tenant identifier: the tenant always comes
+// from the authenticated session. Ids are UUID strings; bird counts are int64.
+
+message Farm {
+  string id = 1;
+  string name = 2;
+  // Empty when the farm is not attached to a legal entity.
+  string legal_entity_id = 3;
+}
+
+message Facility {
+  string id = 1;
+  string farm_id = 2;
+  // One of: layer_shed, brooder_shed, rearing_shed, hatchery, godown, other.
+  string facility_type = 3;
+  string name = 4;
+}
+
+message Batch {
+  string id = 1;
+  string code = 2;
+  // One of: external_supplier, own_rearing.
+  string source_type = 3;
+  // One of: active, closed.
+  string status = 4;
+}
+
+message BatchFacilityCount {
+  string facility_id = 1;
+  string facility_name = 2;
+  int64 live_count = 3;
+}
+
+// Live counts are derived from placements and received transfers; they are
+// never stored. For a caller restricted to assigned facilities, by_facility
+// lists only their assigned facilities and total_live_count is the sum of
+// those, so out-of-scope counts are not disclosed.
+message BatchSummary {
+  string id = 1;
+  string code = 2;
+  string status = 3;
+  int64 total_live_count = 4;
+  repeated BatchFacilityCount by_facility = 5;
+}
+
+message ListFarmsRequest {}
+
+message ListFarmsResponse {
+  repeated Farm farms = 1;
+}
+
+message CreateFarmRequest {
+  string name = 1;
+  // Optional.
+  string legal_entity_id = 2;
+}
+
+message CreateFarmResponse {
+  Farm farm = 1;
+}
+
+message ListFacilitiesRequest {
+  // Empty means all facilities visible to the caller.
+  string farm_id = 1;
+}
+
+message ListFacilitiesResponse {
+  repeated Facility facilities = 1;
+}
+
+message CreateFacilityRequest {
+  string farm_id = 1;
+  string facility_type = 2;
+  string name = 3;
+}
+
+message CreateFacilityResponse {
+  Facility facility = 1;
+}
+
+message ListBatchesRequest {}
+
+message ListBatchesResponse {
+  repeated BatchSummary batches = 1;
+}
+
+// Creating a batch always performs its first placement atomically; a batch
+// with zero birds cannot exist.
+message CreateBatchRequest {
+  string code = 1;
+  string source_type = 2;
+  string facility_id = 3;
+  int64 quantity = 4;
+}
+
+message CreateBatchResponse {
+  BatchSummary batch = 1;
+}
+
+message RequestBatchTransferRequest {
+  string batch_id = 1;
+  string from_facility_id = 2;
+  string to_facility_id = 3;
+  int64 quantity = 4;
+}
+
+message RequestBatchTransferResponse {
+  string transfer_id = 1;
+}
+
+message ReceiveBatchTransferRequest {
+  string transfer_id = 1;
+}
+
+message ReceiveBatchTransferResponse {}
+
+message CloseBatchRequest {
+  string batch_id = 1;
+}
+
+message CloseBatchResponse {}
+
+service FarmsService {
+  rpc ListFarms(ListFarmsRequest) returns (ListFarmsResponse);
+  rpc CreateFarm(CreateFarmRequest) returns (CreateFarmResponse);
+  rpc ListFacilities(ListFacilitiesRequest) returns (ListFacilitiesResponse);
+  rpc CreateFacility(CreateFacilityRequest) returns (CreateFacilityResponse);
+}
+
+service BatchesService {
+  rpc ListBatches(ListBatchesRequest) returns (ListBatchesResponse);
+  rpc CreateBatch(CreateBatchRequest) returns (CreateBatchResponse);
+  rpc RequestBatchTransfer(RequestBatchTransferRequest) returns (RequestBatchTransferResponse);
+  rpc ReceiveBatchTransfer(ReceiveBatchTransferRequest) returns (ReceiveBatchTransferResponse);
+  rpc CloseBatch(CloseBatchRequest) returns (CloseBatchResponse);
+}

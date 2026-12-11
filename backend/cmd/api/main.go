@@ -16,6 +16,8 @@ import (
 
 	"farmops/internal/gen/farm/v1/farmv1connect"
 	"farmops/internal/modules/analytics"
+	"farmops/internal/modules/batches"
+	"farmops/internal/modules/farms"
 	"farmops/internal/modules/identity"
 	"farmops/internal/platform/auth"
 	"farmops/internal/platform/auth/ratelimit"
@@ -86,6 +88,8 @@ func run() int {
 	mux := http.NewServeMux()
 	mux.Handle(farmv1connect.NewAuthServiceHandler(authService, interceptors))
 	mux.Handle(farmv1connect.NewDashboardServiceHandler(analytics.NewDashboardService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewFarmsServiceHandler(farms.NewService(pool, log), interceptors))
+	mux.Handle(farmv1connect.NewBatchesServiceHandler(batches.NewService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewHealthServiceHandler(health.NewService(pool, log), interceptors))
 
 	srv := &http.Server{

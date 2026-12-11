@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -193,8 +194,19 @@ func TestLoginSuccessResponseCookiesAndAudit(t *testing.T) {
 	}
 	m := resp.Msg
 	if m.TenantId != "11111111-1111-1111-1111-111111111111" || m.TenantName != "Sundar Poultry Group" ||
-		m.DisplayName != "Pranav Mittal" || len(m.Permissions) != 1 || m.Permissions[0] != "dashboard.view_owner_summary" {
+		m.DisplayName != "Pranav Mittal" {
 		t.Fatalf("unexpected login response: %+v", m)
+	}
+	// The owner holds the dashboard permission plus the 10 Phase 2 farm/facility/
+	// batch permissions (sorted by code).
+	wantPerms := []string{
+		"batches.close", "batches.create", "batches.transfer", "batches.view",
+		"dashboard.view_owner_summary",
+		"facilities.assign", "facilities.create", "facilities.view",
+		"farms.create", "farms.update", "farms.view",
+	}
+	if !slices.Equal(m.Permissions, wantPerms) {
+		t.Fatalf("owner permissions = %v; want %v", m.Permissions, wantPerms)
 	}
 	cookies := (&http.Response{Header: resp.Header()}).Cookies()
 	if len(cookies) != 2 {

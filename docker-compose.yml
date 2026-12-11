@@ -11,7 +11,8 @@ services:
       # After changing the migration or seed, run `docker compose down -v` to re-initialise.
       - ./migrations/000001_init.up.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
       - ./migrations/000002_identity.up.sql:/docker-entrypoint-initdb.d/02_identity.sql:ro
-      - ./seeds/dev_seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
+      - ./migrations/000003_farms.up.sql:/docker-entrypoint-initdb.d/03_farms.sql:ro
+      - ./seeds/dev_seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
