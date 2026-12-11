@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+message CheckRequest {}
+
+message CheckResponse {
+  string status = 1;
+}
+
+service HealthService {
+  rpc Check(CheckRequest) returns (CheckResponse);
+}

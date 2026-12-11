@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+message GetOwnerSummaryRequest {
+  string tenant_id = 1;
+}
+
+message GetOwnerSummaryResponse {
+  int64 live_bird_count = 1;
+  string hen_day_production_pct = 2;
+  int64 eggs_collected_mtd = 3;
+  string egg_revenue_mtd = 4;
+  string feed_cost_mtd = 5;
+  string mortality_rate_pct = 6;
+  string net_margin_pct = 7;
+  int32 pending_approvals_count = 8;
+}
+
+service DashboardService {
+  rpc GetOwnerSummary(GetOwnerSummaryRequest) returns (GetOwnerSummaryResponse);
+}
