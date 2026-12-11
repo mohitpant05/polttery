@@ -8,14 +8,28 @@ Usage:
     python3 deploy.py --reset  # Tear down + delete volumes, then redeploy fresh
 """
 
+import os
+import shutil
 import subprocess
 import sys
 import time
 
 COMPOSE_FILE = "docker-compose.live.yml"
+ENV_TEMPLATE = ".env.live"
+ENV_FILE = ".env"
 DUMP_FILE = "dumps/full_dump.sql"
 DB_USER = "farmops"
 DB_NAME = "farmops"
+
+
+def ensure_env():
+    if not os.path.exists(ENV_FILE):
+        if os.path.exists(ENV_TEMPLATE):
+            shutil.copy(ENV_TEMPLATE, ENV_FILE)
+            print(f"  Created {ENV_FILE} from {ENV_TEMPLATE}")
+        else:
+            print(f"  ERROR: Neither {ENV_FILE} nor {ENV_TEMPLATE} found.")
+            sys.exit(1)
 
 
 def run(cmd, check=True, capture=False):
@@ -57,6 +71,7 @@ def load_dump():
 
 
 def deploy():
+    ensure_env()
     print("[1/4] Starting containers...")
     run(f"docker compose -f {COMPOSE_FILE} up -d --build")
 
