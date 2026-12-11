@@ -16,6 +16,10 @@ import (
 
 	"farmops/internal/gen/farm/v1/farmv1connect"
 	"farmops/internal/modules/analytics"
+	"farmops/internal/modules/identity"
+	"farmops/internal/platform/auth"
+	"farmops/internal/platform/auth/ratelimit"
+	"farmops/internal/platform/auth/session"
 	"farmops/internal/platform/config"
 	"farmops/internal/platform/database"
 	"farmops/internal/platform/observability/health"
@@ -63,12 +67,24 @@ func run() int {
 		return 1
 	}
 
+	if !cfg.CookieSecure {
+		log.Warn("COOKIE_SECURE=false: session cookies are sent over plain HTTP; never use this outside local development")
+	}
+	sessions := session.NewService(pool)
+	authService, err := identity.NewService(pool, sessions, ratelimit.New(), log, cfg.CookieSecure)
+	if err != nil {
+		log.Error("cannot build auth service", "error", err)
+		return 1
+	}
+
 	interceptors := connect.WithInterceptors(
 		recovery.NewCorrelationInterceptor(),
 		recovery.NewRecoveryInterceptor(log),
+		auth.NewInterceptor(sessions, pool, log, auth.DefaultAccess),
 	)
 
 	mux := http.NewServeMux()
+	mux.Handle(farmv1connect.NewAuthServiceHandler(authService, interceptors))
 	mux.Handle(farmv1connect.NewDashboardServiceHandler(analytics.NewDashboardService(pool, log), interceptors))
 	mux.Handle(farmv1connect.NewHealthServiceHandler(health.NewService(pool, log), interceptors))
 

@@ -4,8 +4,12 @@ package farm.v1;
 
 option go_package = "farmops/internal/gen/farm/v1;farmv1";
 
+// The tenant is taken from the authenticated session, never from the client.
+// Field 1 was `string tenant_id` (an IDOR); it is removed and reserved so it
+// can never be reintroduced or reused with a different meaning.
 message GetOwnerSummaryRequest {
-  string tenant_id = 1;
+  reserved 1;
+  reserved "tenant_id";
 }
 
 message GetOwnerSummaryResponse {

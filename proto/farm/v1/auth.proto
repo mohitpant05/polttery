@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package farm.v1;
+
+option go_package = "farmops/internal/gen/farm/v1;farmv1";
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string user_id = 1;
+  string display_name = 2;
+  string tenant_id = 3;
+  string tenant_name = 4;
+  repeated string permissions = 5;
+  // Role names held in this tenant. Display/navigation only -- authorization
+  // decisions must use `permissions`, never these names (AGENTS.md §3.3).
+  repeated string roles = 6;
+}
+
+message MeRequest {}
+
+message MeResponse {
+  bool authenticated = 1;
+  string user_id = 2;
+  string display_name = 3;
+  string tenant_id = 4;
+  string tenant_name = 5;
+  repeated string permissions = 6;
+  // Role names held in this tenant. Display/navigation only -- authorization
+  // decisions must use `permissions`, never these names (AGENTS.md §3.3).
+  repeated string roles = 7;
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc Me(MeRequest) returns (MeResponse);
+}

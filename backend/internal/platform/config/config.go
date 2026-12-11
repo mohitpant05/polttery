@@ -21,6 +21,9 @@ type Config struct {
 	MinioSecretKey string
 	MinioBucket    string
 	MinioUseSSL    bool
+	// CookieSecure sets the Secure attribute on session/CSRF cookies. Defaults
+	// to true; set COOKIE_SECURE=false only for local plain-HTTP development.
+	CookieSecure bool
 }
 
 func Load() (Config, error) {
@@ -37,6 +40,15 @@ func Load() (Config, error) {
 		useSSL = parsed
 	}
 
+	cookieSecure := true
+	if raw := os.Getenv("COOKIE_SECURE"); raw != "" {
+		parsed, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, fmt.Errorf("COOKIE_SECURE must be a boolean, got %q: %w", raw, err)
+		}
+		cookieSecure = parsed
+	}
+
 	cfg := Config{
 		AppPort:        getenv("APP_PORT", "8080"),
 		AppEnv:         getenv("APP_ENV", "development"),
@@ -48,6 +60,7 @@ func Load() (Config, error) {
 		MinioSecretKey: os.Getenv("MINIO_SECRET_KEY"),
 		MinioBucket:    os.Getenv("MINIO_BUCKET"),
 		MinioUseSSL:    useSSL,
+		CookieSecure:   cookieSecure,
 	}
 
 	if cfg.DatabaseURL == "" {
