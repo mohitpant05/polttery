@@ -123,6 +123,51 @@ func LoadRoles(ctx context.Context, db DB, userID, tenantID uuid.UUID) ([]string
 	return names, nil
 }
 
+// AssignedFacility is one facility a membership is explicitly assigned to,
+// with names resolved for display (e.g. the worker/supervisor entry-form
+// prefill). Knowing your OWN assignment is identity information, not a
+// privileged lookup -- callers must not require farms.view/facilities.view to
+// read this; it is returned unconditionally from Login/Me like roles are.
+type AssignedFacility struct {
+	FacilityID   uuid.UUID
+	FacilityName string
+	FarmID       uuid.UUID
+	FarmName     string
+}
+
+const assignedFacilitiesQuery = `
+SELECT f.id, f.name, fm.id, fm.name
+FROM tenant_memberships m
+JOIN user_assignments ua ON ua.tenant_membership_id = m.id AND ua.scope_type = 'facility'
+JOIN facilities f        ON f.id = ua.scope_id::uuid AND f.tenant_id = m.tenant_id
+JOIN farms fm             ON fm.id = f.farm_id AND fm.tenant_id = m.tenant_id
+WHERE m.user_id = $1 AND m.tenant_id = $2
+ORDER BY fm.name, f.name`
+
+// LoadAssignedFacilities returns the facilities user is assigned to in
+// tenant, with names, for display only. An empty result follows the same
+// convention as scope.AssignedFacilityIDs: it means unrestricted tenant-wide
+// scope, not "assigned to nothing" -- callers must not treat it as a denial.
+func LoadAssignedFacilities(ctx context.Context, db DB, userID, tenantID uuid.UUID) ([]AssignedFacility, error) {
+	rows, err := db.Query(ctx, assignedFacilitiesQuery, userID, tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("auth: load assigned facilities: %w", err)
+	}
+	defer rows.Close()
+	out := []AssignedFacility{}
+	for rows.Next() {
+		var a AssignedFacility
+		if err := rows.Scan(&a.FacilityID, &a.FacilityName, &a.FarmID, &a.FarmName); err != nil {
+			return nil, fmt.Errorf("auth: scan assigned facility: %w", err)
+		}
+		out = append(out, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("auth: load assigned facilities: %w", err)
+	}
+	return out, nil
+}
+
 var errNoMembership = errors.New("auth: user has no membership in session tenant")
 
 // LoadPrincipal builds the principal for a validated session. It re-checks

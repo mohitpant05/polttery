@@ -9,6 +9,13 @@ message LoginRequest {
   string password = 2;
 }
 
+message AssignedFacility {
+  string facility_id = 1;
+  string facility_name = 2;
+  string farm_id = 3;
+  string farm_name = 4;
+}
+
 message LoginResponse {
   string user_id = 1;
   string display_name = 2;
@@ -18,6 +25,10 @@ message LoginResponse {
   // Role names held in this tenant. Display/navigation only -- authorization
   // decisions must use `permissions`, never these names (AGENTS.md §3.3).
   repeated string roles = 6;
+  // Facilities this user is assigned to. Empty means unrestricted tenant-wide
+  // scope (the owner/admin case), never "assigned to nothing" -- this is
+  // identity information, not gated by farms.view/facilities.view.
+  repeated AssignedFacility assigned_facilities = 7;
 }
 
 message MeRequest {}
@@ -32,6 +43,10 @@ message MeResponse {
   // Role names held in this tenant. Display/navigation only -- authorization
   // decisions must use `permissions`, never these names (AGENTS.md §3.3).
   repeated string roles = 7;
+  // Facilities this user is assigned to. Empty means unrestricted tenant-wide
+  // scope (the owner/admin case), never "assigned to nothing" -- this is
+  // identity information, not gated by farms.view/facilities.view.
+  repeated AssignedFacility assigned_facilities = 8;
 }
 
 message LogoutRequest {}

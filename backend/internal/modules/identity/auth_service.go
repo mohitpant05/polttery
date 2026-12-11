@@ -127,6 +127,11 @@ func (s *Service) Login(ctx context.Context, req *connect.Request[farmv1.LoginRe
 		_ = s.sessions.Revoke(ctx, rawToken)
 		return nil, s.internal(ctx, "load roles", err)
 	}
+	assigned, err := auth.LoadAssignedFacilities(ctx, s.db, userID, tenant.id)
+	if err != nil {
+		_ = s.sessions.Revoke(ctx, rawToken)
+		return nil, s.internal(ctx, "load assigned facilities", err)
+	}
 	// A login that cannot be audited must not succeed.
 	if err := audit.Record(ctx, s.db, audit.Entry{TenantID: &tenant.id, UserID: &userID, Event: "auth.login_success"}); err != nil {
 		_ = s.sessions.Revoke(ctx, rawToken)
@@ -134,12 +139,13 @@ func (s *Service) Login(ctx context.Context, req *connect.Request[farmv1.LoginRe
 	}
 
 	resp := connect.NewResponse(&farmv1.LoginResponse{
-		UserId:      userID.String(),
-		DisplayName: displayName,
-		TenantId:    tenant.id.String(),
-		TenantName:  tenant.name,
-		Permissions: perms,
-		Roles:       roles,
+		UserId:             userID.String(),
+		DisplayName:        displayName,
+		TenantId:           tenant.id.String(),
+		TenantName:         tenant.name,
+		Permissions:        perms,
+		Roles:              roles,
+		AssignedFacilities: toProtoAssignedFacilities(assigned),
 	})
 	resp.Header().Add("Set-Cookie", session.NewSessionCookie(rawToken, s.secure).String())
 	resp.Header().Add("Set-Cookie", session.NewCSRFCookie(csrfToken, s.secure).String())
@@ -173,15 +179,33 @@ func (s *Service) Me(ctx context.Context, _ *connect.Request[farmv1.MeRequest]) 
 	if err != nil {
 		return nil, s.internal(ctx, "load roles", err)
 	}
+	assigned, err := auth.LoadAssignedFacilities(ctx, s.db, p.UserID, p.TenantID)
+	if err != nil {
+		return nil, s.internal(ctx, "load assigned facilities", err)
+	}
 	return connect.NewResponse(&farmv1.MeResponse{
-		Authenticated: true,
-		UserId:        p.UserID.String(),
-		DisplayName:   p.DisplayName,
-		TenantId:      p.TenantID.String(),
-		TenantName:    p.TenantName,
-		Permissions:   p.Permissions(),
-		Roles:         roles,
+		Authenticated:      true,
+		UserId:             p.UserID.String(),
+		DisplayName:        p.DisplayName,
+		TenantId:           p.TenantID.String(),
+		TenantName:         p.TenantName,
+		Permissions:        p.Permissions(),
+		Roles:              roles,
+		AssignedFacilities: toProtoAssignedFacilities(assigned),
 	}), nil
+}
+
+func toProtoAssignedFacilities(assigned []auth.AssignedFacility) []*farmv1.AssignedFacility {
+	out := make([]*farmv1.AssignedFacility, len(assigned))
+	for i, a := range assigned {
+		out[i] = &farmv1.AssignedFacility{
+			FacilityId:   a.FacilityID.String(),
+			FacilityName: a.FacilityName,
+			FarmId:       a.FarmID.String(),
+			FarmName:     a.FarmName,
+		}
+	}
+	return out
 }
 
 type tenantRef struct {
