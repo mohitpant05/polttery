@@ -144,7 +144,7 @@ BEGIN
     SELECT count(*) INTO legacy_count FROM owner_dashboard_snapshot WHERE tenant_id = 'demo-tenant';
     IF legacy_count > 0 THEN
         INSERT INTO tenants (id, name)
-        VALUES ('11111111-1111-1111-1111-111111111111', 'Sundar Poultry Group')
+        VALUES ('11111111-1111-1111-1111-111111111111', 'Patel Poultry Farm')
         ON CONFLICT (id) DO NOTHING;
     END IF;
 END

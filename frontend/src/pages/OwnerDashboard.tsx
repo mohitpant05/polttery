@@ -6,6 +6,7 @@ import { LineChart } from '../components/charts/LineChart';
 import { RankBar } from '../components/charts/RankBar';
 import { Sparkline } from '../components/charts/Sparkline';
 import { ApprovalQueue } from '../components/ApprovalQueue';
+import { Dialog } from '../components/Dialog';
 import { BatchesIcon, EggsIcon, FeedIcon, HealthIcon, AccountingIcon, ReportsIcon, BellIcon } from '../components/icons';
 import { InlineError } from '../components/InlineError';
 import { KpiTile } from '../components/KpiTile';
@@ -19,9 +20,11 @@ import {
   EGG_RECON_6,
   EGG_REVENUE_6_LAKH,
   FEED_COST_6_LAKH,
+  KPI_BREAKDOWNS,
   monthLabels12,
-  REVENUE_12_LAKH,
+  REVENUE_VIEWS,
 } from '../lib/demoData';
+import type { FacilityBreakdown, RevenueView } from '../lib/demoData';
 import { useDemoStore } from '../lib/demoStore';
 import { formatCount, formatInrCompact, formatLongDate, formatPct } from '../lib/format';
 
@@ -72,9 +75,16 @@ export function OwnerDashboard() {
   const months12 = useMemo(() => monthLabels12(i18n.language), [i18n.language]);
   const months6 = months12.slice(-6);
   const tenantName = state.status === 'authenticated' ? state.user.tenantName : '';
-  const pendingCount = entries.filter((e) => e.status === 'pending').length;
+  const pending = entries.filter((e) => e.status === 'pending');
+  const pendingCount = pending.length;
   const [summary, setSummary] = useState<SummaryState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
+  const [drillDown, setDrillDown] = useState<{ title: string; rows: FacilityBreakdown[] } | null>(null);
+  const [revenueView, setRevenueView] = useState<RevenueView>('month');
+  const openDrill = (key: string) => {
+    const bd = KPI_BREAKDOWNS[key];
+    if (bd) setDrillDown(bd);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +107,12 @@ export function OwnerDashboard() {
     setReloadKey((k) => k + 1);
   }
 
+  const pendingRows: FacilityBreakdown[] = pending.map((e) => ({
+    facility: `${e.type === 'egg_collection' ? 'Egg Collection' : 'Mortality'} — ${e.shed}`,
+    value: e.quantity.toLocaleString('en-IN'),
+    detail: `${e.batch} · ${e.submittedByName}${e.note ? ` · ${e.note}` : ''}`,
+  }));
+
   const pendingTile = (
     <KpiTile
       label={t('dashboard.owner.kpi.pendingApprovals')}
@@ -104,6 +120,7 @@ export function OwnerDashboard() {
       delta={t('common.liveDemoSession')}
       tone="lav"
       icon={<BellIcon className={ICON} />}
+      onClick={() => setDrillDown({ title: 'Pending Approvals', rows: pendingRows })}
     />
   );
 
@@ -122,13 +139,13 @@ export function OwnerDashboard() {
         {summary.status === 'loading' && Array.from({ length: 7 }, (_, i) => <TileSkeleton key={i} />)}
         {summary.status === 'ready' && (
           <>
-            <KpiTile label={t('dashboard.owner.kpi.liveBirds')} value={formatCount(summary.data.liveBirdCount)} tone="mint" icon={<BatchesIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.henDay')} value={formatPct(summary.data.henDayProductionPct)} tone="lav" icon={<EggsIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.eggsMtd')} value={formatCount(summary.data.eggsCollectedMtd)} tone="peach" icon={<EggsIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.eggRevenueMtd')} value={formatInrCompact(summary.data.eggRevenueMtd)} tone="blush" icon={<AccountingIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.feedCostMtd')} value={formatInrCompact(summary.data.feedCostMtd)} tone="peach" icon={<FeedIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.mortalityMtd')} value={formatPct(summary.data.mortalityRatePct, 2)} tone="blush" icon={<HealthIcon className={ICON} />} />
-            <KpiTile label={t('dashboard.owner.kpi.netMargin')} value={formatPct(summary.data.netMarginPct)} tone="mint" icon={<ReportsIcon className={ICON} />} />
+            <KpiTile label={t('dashboard.owner.kpi.liveBirds')} value={formatCount(summary.data.liveBirdCount)} tone="mint" icon={<BatchesIcon className={ICON} />} onClick={() => openDrill('liveBirds')} />
+            <KpiTile label={t('dashboard.owner.kpi.henDay')} value={formatPct(summary.data.henDayProductionPct)} tone="lav" icon={<EggsIcon className={ICON} />} onClick={() => openDrill('henDay')} />
+            <KpiTile label={t('dashboard.owner.kpi.eggsMtd')} value={formatCount(summary.data.eggsCollectedMtd)} tone="peach" icon={<EggsIcon className={ICON} />} onClick={() => openDrill('eggsMtd')} />
+            <KpiTile label={t('dashboard.owner.kpi.eggRevenueMtd')} value={formatInrCompact(summary.data.eggRevenueMtd)} tone="blush" icon={<AccountingIcon className={ICON} />} onClick={() => openDrill('eggRevenue')} />
+            <KpiTile label={t('dashboard.owner.kpi.feedCostMtd')} value={formatInrCompact(summary.data.feedCostMtd)} tone="peach" icon={<FeedIcon className={ICON} />} onClick={() => openDrill('feedCost')} />
+            <KpiTile label={t('dashboard.owner.kpi.mortalityMtd')} value={formatPct(summary.data.mortalityRatePct, 2)} tone="blush" icon={<HealthIcon className={ICON} />} onClick={() => openDrill('mortality')} />
+            <KpiTile label={t('dashboard.owner.kpi.netMargin')} value={formatPct(summary.data.netMarginPct)} tone="mint" icon={<ReportsIcon className={ICON} />} onClick={() => openDrill('netMargin')} />
           </>
         )}
         {pendingTile}
@@ -137,7 +154,25 @@ export function OwnerDashboard() {
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card title={t('dashboard.owner.revenue.title')} meta={t('dashboard.owner.revenue.meta')}>
-            <LineChart labels={months12} values={REVENUE_12_LAKH} color="var(--color-accent)" unit="₹" formatValue={(n) => `${n.toFixed(1)}L`} />
+            <div className="mb-3 flex gap-1">
+              {(['year', 'month', 'date'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setRevenueView(v)}
+                  className={`rounded-lg px-3 py-1 text-[12px] font-semibold transition-colors ${revenueView === v ? 'bg-accent text-white' : 'bg-page-2 text-ink-muted hover:text-ink'}`}
+                >
+                  {v === 'year' ? 'Year' : v === 'month' ? 'Month' : 'Date'}
+                </button>
+              ))}
+            </div>
+            <LineChart
+              labels={REVENUE_VIEWS[revenueView].labels}
+              values={REVENUE_VIEWS[revenueView].values}
+              color="var(--color-accent)"
+              unit={REVENUE_VIEWS[revenueView].unit}
+              formatValue={REVENUE_VIEWS[revenueView].format}
+            />
           </Card>
         </div>
         <Card title={t('dashboard.owner.farmComparison.title')} meta={t('dashboard.owner.farmComparison.meta')}>
@@ -182,6 +217,30 @@ export function OwnerDashboard() {
           </div>
         </Card>
       </div>
+
+      <Dialog open={drillDown !== null} onClose={() => setDrillDown(null)} title={drillDown?.title ?? ''}>
+        {drillDown && (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-xs font-semibold text-ink-muted">
+                <th className="pb-2">Name</th>
+                <th className="pb-2 text-right">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drillDown.rows.map((r) => (
+                <tr key={r.facility} className="border-b border-border/50 last:border-0">
+                  <td className="py-2.5">
+                    <div className="font-semibold">{r.facility}</div>
+                    {r.detail && <div className="mt-0.5 text-xs text-ink-muted">{r.detail}</div>}
+                  </td>
+                  <td className="py-2.5 text-right font-bold tabular-nums">{r.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -16,6 +16,7 @@ type Props = {
   deltaTone?: 'up' | 'down' | 'flat';
   tone: Tone;
   icon: ReactNode;
+  onClick?: () => void;
 };
 
 const DELTA_COLOR: Record<NonNullable<Props['deltaTone']>, string> = {
@@ -24,9 +25,10 @@ const DELTA_COLOR: Record<NonNullable<Props['deltaTone']>, string> = {
   flat: 'text-ink-muted',
 };
 
-export function KpiTile({ label, value, delta, deltaTone = 'flat', tone, icon }: Props) {
+export function KpiTile({ label, value, delta, deltaTone = 'flat', tone, icon, onClick }: Props) {
+  const cls = `relative overflow-hidden rounded-[22px] border border-white/60 bg-gradient-to-br p-4 pb-3.5 shadow-[0_1px_1px_rgba(23,21,34,0.03),0_10px_24px_-10px_rgba(23,21,34,0.18)] ${TONE_GRADIENT[tone]}${onClick ? ' cursor-pointer transition-transform active:scale-[0.97]' : ''}`;
   return (
-    <div className={`relative overflow-hidden rounded-[22px] border border-white/60 bg-gradient-to-br p-4 pb-3.5 shadow-[0_1px_1px_rgba(23,21,34,0.03),0_10px_24px_-10px_rgba(23,21,34,0.18)] ${TONE_GRADIENT[tone]}`}>
+    <div className={cls} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}>
       <div className="mb-2.5 flex items-center justify-between">
         <span className="text-[11.5px] font-semibold text-ink/65">{label}</span>
         <div className="flex size-[30px] items-center justify-center rounded-[9px] bg-white/55">{icon}</div>

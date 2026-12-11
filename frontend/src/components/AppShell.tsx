@@ -10,22 +10,17 @@ import { useAuth } from '../lib/auth';
 import { useDemoStore } from '../lib/demoStore';
 import { navForRoles, roleLabel, ROLE_AVATAR, type Role } from '../lib/roles';
 
-const TENANT_NAME = 'Sundar Poultry Group';
+const TENANT_NAME = 'Patel Poultry Farm';
 
 function BrandMark() {
   const { t } = useTranslation();
   return (
-    <div
-      role="img"
-      aria-label={t('shell.brandLogo', { name: TENANT_NAME })}
+    <img
+      src="/logo.png"
+      alt={t('shell.brandLogo', { name: TENANT_NAME })}
       title={TENANT_NAME}
-      className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-mint-from to-mint-to"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="#0f5132" strokeWidth={2} className="size-[18px]">
-        <path d="M4 12l4-7 4 7-4 7-4-7z" />
-        <path d="M12 12l4-7 4 7-4 7-4-7z" />
-      </svg>
-    </div>
+      className="size-9 shrink-0 rounded-[10px] object-contain"
+    />
   );
 }
 
