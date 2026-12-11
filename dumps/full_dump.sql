@@ -7,6 +7,12 @@
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
 
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'farmops_app') THEN
+    CREATE ROLE farmops_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+  END IF;
+END $$;
+
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
