@@ -7,6 +7,7 @@ Usage:
     python3 deploy.py --domain patel.mepant.com --email admin@mepant.com  # Custom email
     python3 deploy.py --down                              # Tear down (keeps volumes)
     python3 deploy.py --reset --domain patel.mepant.com   # Wipe + fresh deploy
+    python3 deploy.py --renew                             # Renew SSL cert + reload nginx
 """
 
 import os
@@ -22,8 +23,6 @@ DUMP_FILE = "dumps/full_dump.sql"
 DB_USER = "farmops"
 DB_NAME = "farmops"
 NGINX_CONF = "nginx/nginx.conf"
-CERT_VOLUME = "polttery_certbot_certs"
-WWW_VOLUME = "polttery_certbot_www"
 
 
 def run(cmd, check=True, capture=False):
@@ -62,6 +61,7 @@ def obtain_cert(domain, email):
 
     print(f"  Obtaining SSL certificate for {domain}...")
     email_flag = f"--email {email}" if email else "--register-unsafely-without-email"
+
     run(
         f"certbot certonly --standalone --non-interactive --agree-tos "
         f"{email_flag} -d {domain} "
@@ -70,8 +70,50 @@ def obtain_cert(domain, email):
     )
 
 
-def setup_nginx_conf(domain):
-    template = (
+def renew_cert():
+    print("  Renewing SSL certificates...")
+    result = run("certbot renew --quiet", check=False, capture=True)
+    if result.returncode == 0:
+        print("  Renewal check complete.")
+        run(f"docker compose -f {COMPOSE_FILE} exec nginx nginx -s reload", check=False)
+        print("  Nginx reloaded.")
+    else:
+        print(f"  Renewal failed: {result.stderr}")
+
+
+def setup_nginx_conf_http_only(domain):
+    conf = (
+        "server {\n"
+        "    listen 80;\n"
+        f"    server_name {domain};\n"
+        "\n"
+        "    location /.well-known/acme-challenge/ {\n"
+        "        root /var/www/certbot;\n"
+        "    }\n"
+        "\n"
+        "    location /api/ {\n"
+        "        proxy_pass http://backend:8080/;\n"
+        "        proxy_set_header Host $host;\n"
+        "        proxy_set_header X-Real-IP $remote_addr;\n"
+        "        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n"
+        "        proxy_set_header X-Forwarded-Proto $scheme;\n"
+        "        proxy_http_version 1.1;\n"
+        "    }\n"
+        "\n"
+        "    location / {\n"
+        "        root /usr/share/nginx/html;\n"
+        "        try_files $uri $uri/ /index.html;\n"
+        "    }\n"
+        "}\n"
+    )
+    os.makedirs("nginx", exist_ok=True)
+    with open(NGINX_CONF, "w") as f:
+        f.write(conf)
+    print(f"  Wrote HTTP-only {NGINX_CONF}")
+
+
+def setup_nginx_conf_ssl(domain):
+    conf = (
         "server {\n"
         "    listen 80;\n"
         f"    server_name {domain};\n"
@@ -87,44 +129,70 @@ def setup_nginx_conf(domain):
         "\n"
         "server {\n"
         "    listen 443 ssl;\n"
+        "    http2 on;\n"
         f"    server_name {domain};\n"
         "\n"
         f"    ssl_certificate     /etc/letsencrypt/live/{domain}/fullchain.pem;\n"
         f"    ssl_certificate_key /etc/letsencrypt/live/{domain}/privkey.pem;\n"
-        "    ssl_protocols       TLSv1.2 TLSv1.3;\n"
         "\n"
-        "    location / {\n"
-        "        proxy_pass http://frontend:5173;\n"
+        "    ssl_protocols TLSv1.2 TLSv1.3;\n"
+        "    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:"
+        "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:"
+        "ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;\n"
+        "    ssl_prefer_server_ciphers off;\n"
+        "    ssl_session_cache shared:SSL:10m;\n"
+        "    ssl_session_timeout 1d;\n"
+        "    ssl_session_tickets off;\n"
+        "\n"
+        "    add_header Strict-Transport-Security \"max-age=63072000\" always;\n"
+        "    add_header X-Content-Type-Options \"nosniff\" always;\n"
+        "    add_header X-Frame-Options \"SAMEORIGIN\" always;\n"
+        "\n"
+        "    ssl_stapling on;\n"
+        "    ssl_stapling_verify on;\n"
+        "    resolver 8.8.8.8 8.8.4.4 valid=300s;\n"
+        "    resolver_timeout 5s;\n"
+        "\n"
+        "    location /api/ {\n"
+        "        proxy_pass http://backend:8080/;\n"
         "        proxy_set_header Host $host;\n"
         "        proxy_set_header X-Real-IP $remote_addr;\n"
         "        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n"
-        "        proxy_set_header X-Forwarded-Proto $scheme;\n"
+        "        proxy_set_header X-Forwarded-Proto https;\n"
         "        proxy_http_version 1.1;\n"
-        "        proxy_set_header Upgrade $http_upgrade;\n"
-        '        proxy_set_header Connection "upgrade";\n'
+        "    }\n"
+        "\n"
+        "    location / {\n"
+        "        root /usr/share/nginx/html;\n"
+        "        try_files $uri $uri/ /index.html;\n"
+        "\n"
+        "        location ~* \\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2)$ {\n"
+        "            expires 1y;\n"
+        "            add_header Cache-Control \"public, immutable\";\n"
+        "        }\n"
         "    }\n"
         "}\n"
     )
     os.makedirs("nginx", exist_ok=True)
     with open(NGINX_CONF, "w") as f:
-        f.write(template)
-    print(f"  Wrote {NGINX_CONF} for {domain}")
+        f.write(conf)
+    print(f"  Wrote SSL {NGINX_CONF} for {domain}")
 
 
-def update_compose_cert_volume(domain):
-    with open(COMPOSE_FILE, "r") as f:
-        content = f.read()
-    old = "certbot_certs:/etc/letsencrypt:ro"
-    new = f"/etc/letsencrypt:/etc/letsencrypt:ro"
-    if old in content:
-        content = content.replace(old, new)
-        with open(COMPOSE_FILE, "w") as f:
-            f.write(content)
-        print("  Updated compose to mount host /etc/letsencrypt")
+def setup_certbot_renewal_cron(domain, email):
+    cron_line = "0 3 * * * certbot renew --quiet && docker compose -f /opt/polttery_farm_aryan/docker-compose.live.yml exec nginx nginx -s reload"
+    result = run("crontab -l 2>/dev/null", check=False, capture=True)
+    existing = result.stdout if result.returncode == 0 else ""
+    if "certbot renew" in existing:
+        print("  Certbot renewal cron already exists.")
+        return
+    new_cron = existing.rstrip("\n") + "\n" + cron_line + "\n"
+    run(f'echo "{new_cron}" | crontab -', check=False)
+    print("  Added certbot renewal cron (3 AM daily).")
 
 
 def wait_for_postgres(retries=30, delay=2):
-    print("\n[3/5] Waiting for PostgreSQL...")
+    print("\n[4/6] Waiting for PostgreSQL...")
     for _ in range(retries):
         result = run(
             f"docker compose -f {COMPOSE_FILE} exec -T postgres "
@@ -140,7 +208,7 @@ def wait_for_postgres(retries=30, delay=2):
 
 
 def load_dump():
-    print(f"\n[4/5] Loading database dump...")
+    print(f"\n[5/6] Loading database dump...")
     result = run(
         f"docker compose -f {COMPOSE_FILE} exec -T postgres "
         f"psql -U {DB_USER} -d {DB_NAME} < {DUMP_FILE}",
@@ -155,25 +223,40 @@ def load_dump():
 def deploy(domain, email):
     ensure_env()
 
-    print(f"\n[1/5] Setting up SSL for {domain}...")
-    install_certbot()
-    obtain_cert(domain, email)
-    setup_nginx_conf(domain)
-    update_compose_cert_volume(domain)
+    cert_path = f"/etc/letsencrypt/live/{domain}/fullchain.pem"
+    have_cert = os.path.exists(cert_path)
 
-    print("\n[2/5] Starting containers...")
+    if not have_cert:
+        print(f"\n[1/6] Obtaining SSL certificate for {domain}...")
+        install_certbot()
+        obtain_cert(domain, email)
+        have_cert = os.path.exists(cert_path)
+
+    if have_cert:
+        print("\n[2/6] Writing SSL nginx config...")
+        setup_nginx_conf_ssl(domain)
+    else:
+        print("\n[2/6] WARNING: No cert — writing HTTP-only nginx config...")
+        setup_nginx_conf_http_only(domain)
+
+    print("\n[3/6] Starting containers...")
     run(f"docker compose -f {COMPOSE_FILE} up -d --build")
 
     wait_for_postgres()
     load_dump()
 
-    print("\n[5/5] Verifying services...")
+    print("\n[6/6] Verifying services...")
     run(f"docker compose -f {COMPOSE_FILE} ps")
 
+    if have_cert:
+        setup_certbot_renewal_cron(domain, email)
+
+    proto = "https" if have_cert else "http"
     print("\n" + "=" * 55)
     print(f"  Deployment complete!")
-    print(f"  HTTPS:     https://{domain}")
-    print(f"  HTTP:      http://{domain} (redirects to HTTPS)")
+    print(f"  URL:       {proto}://{domain}")
+    if have_cert:
+        print(f"  HTTP:      http://{domain} (redirects to HTTPS)")
     print()
     print("  Accounts:")
     print("    Owner:      aryan@patel.poltry")
@@ -211,6 +294,9 @@ def parse_args():
         elif args[i] == "--reset":
             action = "reset"
             i += 1
+        elif args[i] == "--renew":
+            action = "renew"
+            i += 1
         else:
             i += 1
 
@@ -228,6 +314,8 @@ if __name__ == "__main__":
             sys.exit(1)
         teardown(delete_volumes=True)
         deploy(domain, email)
+    elif action == "renew":
+        renew_cert()
     else:
         if not domain:
             print("ERROR: --domain required")
