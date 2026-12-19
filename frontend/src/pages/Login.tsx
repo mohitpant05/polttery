@@ -146,7 +146,8 @@ export function Login() {
                 onClick={() => void doLogin(a.email, branding.demoPassword)}
                 className="h-10 rounded-lg border border-[#d0d5dd] bg-white px-2 text-[12.5px] font-semibold text-ink-2 hover:bg-[#f9fafb] disabled:opacity-60"
               >
-                {t(a.labelKey as never)}
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {(t as any)(a.labelKey)}
               </button>
             ))}
           </div>
