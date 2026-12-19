@@ -146,7 +146,7 @@ export function Login() {
                 onClick={() => void doLogin(a.email, branding.demoPassword)}
                 className="h-10 rounded-lg border border-[#d0d5dd] bg-white px-2 text-[12.5px] font-semibold text-ink-2 hover:bg-[#f9fafb] disabled:opacity-60"
               >
-                {t(a.labelKey)}
+                {t(a.labelKey as Parameters<typeof t>[0])}
               </button>
             ))}
           </div>
