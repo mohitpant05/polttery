@@ -12,6 +12,13 @@ export type TenantBranding = {
   demoPassword: string;
 };
 
+const DEMO_ACCOUNTS: TenantBranding['demoAccounts'] = [
+  { labelKey: 'auth.login.demo.owner', email: 'aryan@patel.poltry' },
+  { labelKey: 'auth.login.demo.manager', email: 'aryan+manager@patel.poltry' },
+  { labelKey: 'auth.login.demo.supervisor', email: 'aryan+supervisor@patel.poltry' },
+  { labelKey: 'auth.login.demo.worker', email: 'aryan+worker@patel.poltry' },
+];
+
 const PATEL_BRANDING: TenantBranding = {
   key: 'patel',
   name: 'Patel Poultry Farm',
@@ -22,12 +29,7 @@ const PATEL_BRANDING: TenantBranding = {
   favicon: '/favicon.png',
   loginBg: '#0a0a0a',
   pageTitle: 'Patel Poultry Farm — Farm Operations',
-  demoAccounts: [
-    { labelKey: 'auth.login.demo.owner', email: 'aryan@patel.poltry' },
-    { labelKey: 'auth.login.demo.manager', email: 'aryan+manager@patel.poltry' },
-    { labelKey: 'auth.login.demo.supervisor', email: 'aryan+supervisor@patel.poltry' },
-    { labelKey: 'auth.login.demo.worker', email: 'aryan+worker@patel.poltry' },
-  ],
+  demoAccounts: DEMO_ACCOUNTS,
   demoPassword: 'Demo12345!',
 };
 
@@ -41,12 +43,7 @@ const GENERIC_BRANDING: TenantBranding = {
   favicon: '/favicon.svg',
   loginBg: '#1e293b',
   pageTitle: 'FarmOps — Poultry Farm Management',
-  demoAccounts: [
-    { labelKey: 'auth.login.demo.owner', email: 'demo-owner@farmops.app' },
-    { labelKey: 'auth.login.demo.manager', email: 'demo-manager@farmops.app' },
-    { labelKey: 'auth.login.demo.supervisor', email: 'demo-supervisor@farmops.app' },
-    { labelKey: 'auth.login.demo.worker', email: 'demo-worker@farmops.app' },
-  ],
+  demoAccounts: DEMO_ACCOUNTS,
   demoPassword: 'Demo12345!',
 };
 
