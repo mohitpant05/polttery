@@ -9,16 +9,15 @@ import { BellIcon, ChevronDownIcon, MenuIcon } from './icons';
 import { useAuth } from '../lib/auth';
 import { useDemoStore } from '../lib/demoStore';
 import { navForRoles, roleLabel, ROLE_AVATAR, type Role } from '../lib/roles';
-
-const TENANT_NAME = 'Patel Poultry Farm';
+import { branding } from '../lib/tenantBranding';
 
 function BrandMark() {
   const { t } = useTranslation();
   return (
     <img
-      src="/logo.png"
-      alt={t('shell.brandLogo', { name: TENANT_NAME })}
-      title={TENANT_NAME}
+      src={branding.logo}
+      alt={t('shell.brandLogo', { name: branding.name })}
+      title={branding.name}
       className="size-9 shrink-0 rounded-[10px] object-contain"
     />
   );
@@ -115,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2.5 px-2 py-1">
           <BrandMark />
           <div className="min-w-0">
-            <Truncate text={TENANT_NAME} max={20} className="block text-[14.5px] font-bold" />
+            <Truncate text={branding.name} max={20} className="block text-[14.5px] font-bold" />
             <span className="text-[11px] text-ink-muted">{t('app.name')}</span>
           </div>
         </div>
@@ -136,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <MenuIcon className="size-[18px]" />
           </button>
           <BrandMark />
-          <Truncate text={TENANT_NAME} max={16} className="text-[13.5px] font-bold" />
+          <Truncate text={branding.name} max={16} className="text-[13.5px] font-bold" />
         </div>
         <button
           type="button"
@@ -158,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="relative flex h-dvh w-72 flex-col gap-5 bg-page p-4 shadow-xl">
             <div className="flex items-center gap-2.5 px-2 py-1">
               <BrandMark />
-              <Truncate text={TENANT_NAME} max={20} className="text-[14.5px] font-bold" />
+              <Truncate text={branding.name} max={20} className="text-[14.5px] font-bold" />
             </div>
             <EntitySwitcher tenantName={tenantName} />
             <NavList roles={roles} onNavigate={() => setDrawerOpen(false)} />

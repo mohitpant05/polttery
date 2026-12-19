@@ -4,14 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { ConnectError } from '../lib/api';
 import { useAuth } from '../lib/auth';
-
-const DEMO_ACCOUNTS = [
-  { labelKey: 'auth.login.demo.owner', email: 'aryan@patel.poltry' },
-  { labelKey: 'auth.login.demo.manager', email: 'aryan+manager@patel.poltry' },
-  { labelKey: 'auth.login.demo.supervisor', email: 'aryan+supervisor@patel.poltry' },
-  { labelKey: 'auth.login.demo.worker', email: 'aryan+worker@patel.poltry' },
-] as const;
-const DEMO_PASSWORD = 'Demo12345!';
+import { branding } from '../lib/tenantBranding';
 
 const FIELD =
   'h-[46px] w-full rounded-lg border border-[#d0d5dd] bg-white px-3 text-[15px] text-ink placeholder:text-[#98a2b3] focus:border-[#2563eb] focus:outline-none focus:ring-1 focus:ring-[#2563eb]';
@@ -43,14 +36,14 @@ export function Login() {
 
   return (
     <div className="min-h-dvh bg-[#eef0f8]">
-      <div className="sticky top-0 z-0 flex flex-col items-center bg-[#0a0a0a] px-10 pb-16 pt-10">
+      <div className="sticky top-0 z-0 flex flex-col items-center px-10 pb-16 pt-10" style={{ backgroundColor: branding.loginBg }}>
         <h1 className="mb-3 text-center text-[22px] font-extrabold italic tracking-tight text-white">
-          Patel Poultry Farm
+          {branding.name}
         </h1>
-        <img src="/logo-white.png" alt="Patel Poultry Farm" className="h-[120px] w-auto object-contain" />
-        <p className="mt-2 text-center text-[15px] font-light italic text-white/90">Since 1978</p>
+        <img src={branding.logoWhite} alt={branding.name} className="h-[120px] w-auto object-contain" />
+        <p className="mt-2 text-center text-[15px] font-light italic text-white/90">{branding.tagline}</p>
         <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[0.15em] text-white/50">
-          Cracking good eggs for 50 years — fresh from our nest to yours
+          {branding.motto}
         </p>
       </div>
 
@@ -142,15 +135,15 @@ export function Login() {
 
         <div className="mt-6 border-t border-[#e5e7eb] pt-4">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            {t('auth.login.demoAccounts', { password: DEMO_PASSWORD })}
+            {t('auth.login.demoAccounts', { password: branding.demoPassword })}
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {DEMO_ACCOUNTS.map((a) => (
+            {branding.demoAccounts.map((a) => (
               <button
                 key={a.email}
                 type="button"
                 disabled={busy}
-                onClick={() => void doLogin(a.email, DEMO_PASSWORD)}
+                onClick={() => void doLogin(a.email, branding.demoPassword)}
                 className="h-10 rounded-lg border border-[#d0d5dd] bg-white px-2 text-[12.5px] font-semibold text-ink-2 hover:bg-[#f9fafb] disabled:opacity-60"
               >
                 {t(a.labelKey)}

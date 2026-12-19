@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="20" fill="#4f46e5"/>
+  <text x="60" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#fff">Farm</text>
+  <text x="60" y="74" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#c7d2fe">Ops</text>
+  <circle cx="60" cy="98" r="4" fill="#a5b4fc" opacity="0.6"/>
+</svg>
