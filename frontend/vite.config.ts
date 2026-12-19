@@ -9,7 +9,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    allowedHosts: ['patel.mepant.com'],
+    allowedHosts: ['patel.mepant.com', 'poultry.mepant.com'],
     proxy: {
       '/api': {
         target: apiProxyTarget,

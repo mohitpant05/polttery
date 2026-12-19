@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Patel Poultry Farm — Live Deployment Script
+FarmOps — Live Deployment Script
 
 Usage:
-    python3 deploy.py --domain patel.mepant.com          # Full deploy with SSL
-    python3 deploy.py --domain patel.mepant.com --email admin@mepant.com  # Custom email
+    python3 deploy.py --domain patel.mepant.com --domain poultry.mepant.com  # Multi-domain
+    python3 deploy.py --domain patel.mepant.com --email admin@mepant.com     # Single domain
     python3 deploy.py --down                              # Tear down (keeps volumes)
     python3 deploy.py --reset --domain patel.mepant.com   # Wipe + fresh deploy
     python3 deploy.py --renew                             # Renew SSL cert + reload nginx
@@ -81,8 +81,8 @@ def renew_cert():
         print(f"  Renewal failed: {result.stderr}")
 
 
-def setup_nginx_conf_http_only(domain):
-    conf = (
+def _http_server_block(domain):
+    return (
         "server {\n"
         "    listen 80;\n"
         f"    server_name {domain};\n"
@@ -106,14 +106,18 @@ def setup_nginx_conf_http_only(domain):
         "    }\n"
         "}\n"
     )
+
+
+def setup_nginx_conf_http_only(domains):
+    conf = "\n".join(_http_server_block(d) for d in domains)
     os.makedirs("nginx", exist_ok=True)
     with open(NGINX_CONF, "w") as f:
         f.write(conf)
-    print(f"  Wrote HTTP-only {NGINX_CONF}")
+    print(f"  Wrote HTTP-only {NGINX_CONF} for {', '.join(domains)}")
 
 
-def setup_nginx_conf_ssl(domain):
-    conf = (
+def _ssl_server_block(domain):
+    return (
         "server {\n"
         "    listen 80;\n"
         f"    server_name {domain};\n"
@@ -173,10 +177,20 @@ def setup_nginx_conf_ssl(domain):
         "    }\n"
         "}\n"
     )
+
+
+def setup_nginx_conf_ssl(domains, http_only_domains=None):
+    blocks = []
+    for d in domains:
+        blocks.append(_ssl_server_block(d))
+    for d in (http_only_domains or []):
+        blocks.append(_http_server_block(d))
+    conf = "\n".join(blocks)
     os.makedirs("nginx", exist_ok=True)
     with open(NGINX_CONF, "w") as f:
         f.write(conf)
-    print(f"  Wrote SSL {NGINX_CONF} for {domain}")
+    all_domains = list(domains) + list(http_only_domains or [])
+    print(f"  Wrote {NGINX_CONF} for {', '.join(all_domains)}")
 
 
 def setup_certbot_renewal_cron(domain, email):
@@ -220,24 +234,34 @@ def load_dump():
         print("  Dump loaded.")
 
 
-def deploy(domain, email):
+def deploy(domains, email):
     ensure_env()
 
-    cert_path = f"/etc/letsencrypt/live/{domain}/fullchain.pem"
-    have_cert = os.path.exists(cert_path)
+    ssl_domains = []
+    http_only_domains = []
 
-    if not have_cert:
-        print(f"\n[1/6] Obtaining SSL certificate for {domain}...")
-        install_certbot()
-        obtain_cert(domain, email)
-        have_cert = os.path.exists(cert_path)
+    print("\n[1/6] Checking SSL certificates...")
+    install_certbot()
+    for domain in domains:
+        cert_path = f"/etc/letsencrypt/live/{domain}/fullchain.pem"
+        if os.path.exists(cert_path):
+            print(f"  Certificate exists for {domain}")
+            ssl_domains.append(domain)
+        else:
+            print(f"  Obtaining SSL certificate for {domain}...")
+            try:
+                obtain_cert(domain, email)
+                ssl_domains.append(domain)
+            except subprocess.CalledProcessError:
+                print(f"  WARNING: Could not get cert for {domain} — will serve HTTP only")
+                http_only_domains.append(domain)
 
-    if have_cert:
-        print("\n[2/6] Writing SSL nginx config...")
-        setup_nginx_conf_ssl(domain)
+    if ssl_domains:
+        print("\n[2/6] Writing nginx config...")
+        setup_nginx_conf_ssl(ssl_domains, http_only_domains)
     else:
-        print("\n[2/6] WARNING: No cert — writing HTTP-only nginx config...")
-        setup_nginx_conf_http_only(domain)
+        print("\n[2/6] WARNING: No certs — writing HTTP-only nginx config...")
+        setup_nginx_conf_http_only(domains)
 
     print("\n[3/6] Starting containers...")
     run(f"docker compose -f {COMPOSE_FILE} up -d --build")
@@ -248,15 +272,15 @@ def deploy(domain, email):
     print("\n[6/6] Verifying services...")
     run(f"docker compose -f {COMPOSE_FILE} ps")
 
-    if have_cert:
-        setup_certbot_renewal_cron(domain, email)
+    if ssl_domains:
+        setup_certbot_renewal_cron(ssl_domains[0], email)
 
-    proto = "https" if have_cert else "http"
     print("\n" + "=" * 55)
-    print(f"  Deployment complete!")
-    print(f"  URL:       {proto}://{domain}")
-    if have_cert:
-        print(f"  HTTP:      http://{domain} (redirects to HTTPS)")
+    print("  Deployment complete!")
+    for domain in ssl_domains:
+        print(f"  HTTPS:     https://{domain}")
+    for domain in http_only_domains:
+        print(f"  HTTP:      http://{domain}")
     print()
     print("  Accounts:")
     print("    Owner:      aryan@patel.poltry")
@@ -276,14 +300,14 @@ def teardown(delete_volumes=False):
 
 def parse_args():
     args = sys.argv[1:]
-    domain = None
+    domains = []
     email = None
     action = "deploy"
 
     i = 0
     while i < len(args):
         if args[i] == "--domain" and i + 1 < len(args):
-            domain = args[i + 1]
+            domains.append(args[i + 1])
             i += 2
         elif args[i] == "--email" and i + 1 < len(args):
             email = args[i + 1]
@@ -300,25 +324,25 @@ def parse_args():
         else:
             i += 1
 
-    return action, domain, email
+    return action, domains, email
 
 
 if __name__ == "__main__":
-    action, domain, email = parse_args()
+    action, domains, email = parse_args()
 
     if action == "down":
         teardown(delete_volumes=False)
     elif action == "reset":
-        if not domain:
+        if not domains:
             print("ERROR: --domain required for --reset")
             sys.exit(1)
         teardown(delete_volumes=True)
-        deploy(domain, email)
+        deploy(domains, email)
     elif action == "renew":
         renew_cert()
     else:
-        if not domain:
+        if not domains:
             print("ERROR: --domain required")
-            print("Usage: python3 deploy.py --domain patel.mepant.com")
+            print("Usage: python3 deploy.py --domain patel.mepant.com --domain poultry.mepant.com")
             sys.exit(1)
-        deploy(domain, email)
+        deploy(domains, email)
